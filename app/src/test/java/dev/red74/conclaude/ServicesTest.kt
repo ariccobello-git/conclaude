@@ -65,6 +65,8 @@ class LowLatencyTest {
             "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
             Services.lightUserAgent(tv),
         )
+        assertTrue(Services.lightUserAgent(tv, tvPage = true).endsWith(" SmartTV"))
+        assertTrue(Services.byId("xbox")!!.hasTvPage)
     }
 
     @Test fun namesWifiBands() {

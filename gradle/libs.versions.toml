@@ -9,6 +9,7 @@ activityCompose = "1.9.3"
 webkit = "1.12.1"
 profileinstaller = "1.4.1"
 junit = "4.13.2"
+robolectric = "4.14.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -19,6 +20,8 @@ compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeB
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 tv-material = { module = "androidx.tv:tv-material", version.ref = "tvMaterial" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

@@ -162,7 +162,7 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
                 onToggleMode = {
                     desktop = !desktop
                     setDesktopMode(context, service.id, desktop)
-                    applyUserAgent(webView, desktop)
+                    applyUserAgent(webView, service, desktop)
                     menuOpen = false
                     webView.reload()
                     webView.requestFocus()
@@ -222,9 +222,10 @@ private fun ConnectionInfo(service: CloudService, lowLatency: LowLatency) {
     }
 }
 
-private fun applyUserAgent(webView: WebView, desktop: Boolean) {
+private fun applyUserAgent(webView: WebView, service: CloudService, desktop: Boolean) {
     val base = WebSettings.getDefaultUserAgent(webView.context)
-    webView.settings.userAgentString = if (desktop) Services.desktopUserAgent(base) else Services.lightUserAgent(base)
+    webView.settings.userAgentString =
+        if (desktop) Services.desktopUserAgent(base) else Services.lightUserAgent(base, service.hasTvPage)
     // The browser details sent beside the user agent must tell the same story.
     if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
         val metadata = UserAgentMetadata.Builder(WebSettingsCompat.getUserAgentMetadata(webView.settings))
@@ -270,7 +271,7 @@ private fun createWebView(
         offscreenPreRaster = false
         cacheMode = WebSettings.LOAD_DEFAULT
     }
-    applyUserAgent(this, desktop)
+    applyUserAgent(this, service, desktop)
     // Sign-in pages of NVIDIA and Microsoft need third-party cookies; they stay on the TV stick only.
     CookieManager.getInstance().setAcceptCookie(true)
     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)

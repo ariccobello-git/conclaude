@@ -2,7 +2,6 @@ package dev.red74.conclaude
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,16 +25,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -52,20 +55,24 @@ fun HubScreen(
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
+    var askSignOut by remember { mutableStateOf(false) }
+
+    // Sized for the 960 x 540 dp of an Android TV screen: HubLayoutTest checks that everything fits.
     Box(Modifier.fillMaxSize().background(Palette.Night)) {
         Aura(accent = focusedColor)
-        Column(Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 32.dp)) {
             Logo()
-            Spacer(Modifier.height(40.dp))
-            Text(stringResource(R.string.hub_title), color = Palette.Cloud, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.hub_subtitle), color = Palette.Mist, fontSize = 18.sp, modifier = Modifier.width(720.dp))
-            Spacer(Modifier.height(36.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Spacer(Modifier.height(24.dp))
+            Text(stringResource(R.string.hub_title), color = Palette.Cloud, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.hub_subtitle), color = Palette.Mist, fontSize = 16.sp)
+            Spacer(Modifier.height(24.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Services.all.forEachIndexed { i, s ->
                     ServiceCard(
                         service = s,
-                        modifier = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier)
+                        modifier = Modifier.weight(1f)
+                            .then(if (i == 0) Modifier.focusRequester(firstCard) else Modifier)
                             .onFocusChanged { if (it.isFocused) focusedColor = Color(s.color) },
                         onClick = { onOpen(s) },
                     )
@@ -73,14 +80,29 @@ fun HubScreen(
             }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PillButton(stringResource(R.string.sign_out_all), onClick = onSignOutAll)
+                PillButton(stringResource(R.string.sign_out_all)) { askSignOut = true }
                 Spacer(Modifier.width(24.dp))
-                WebViewStatus()
-                Spacer(Modifier.weight(1f))
-                Text("v0.1.0 · ${BuildConfig.BUILD_LABEL}", color = Palette.Fog, fontSize = 12.sp)
+                OldEngineWarning(Modifier.weight(1f))
+                Text(BuildConfig.BUILD_LABEL, color = Palette.Fog, fontSize = 12.sp)
             }
         }
-        if (askExit) ExitDialog(onExitAnswer)
+    }
+    if (askExit) {
+        ConfirmDialog(
+            title = stringResource(R.string.exit_title),
+            keep = stringResource(R.string.exit_no),
+            confirm = stringResource(R.string.exit_yes),
+            onAnswer = onExitAnswer,
+        )
+    }
+    if (askSignOut) {
+        ConfirmDialog(
+            title = stringResource(R.string.sign_out_title),
+            detail = stringResource(R.string.sign_out_detail),
+            keep = stringResource(R.string.sign_out_no),
+            confirm = stringResource(R.string.sign_out_yes),
+            onAnswer = { yes -> askSignOut = false; if (yes) onSignOutAll() },
+        )
     }
 }
 
@@ -104,7 +126,7 @@ private fun ServiceCard(service: CloudService, modifier: Modifier, onClick: () -
     val tint = Color(service.color)
     Surface(
         onClick = onClick,
-        modifier = modifier.width(196.dp).height(240.dp),
+        modifier = modifier.height(216.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         colors = ClickableSurfaceDefaults.colors(
@@ -144,24 +166,29 @@ fun PillButton(label: String, modifier: Modifier = Modifier, primary: Boolean = 
         ),
         border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.Bolt))),
     ) {
-        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp))
+        Text(label, fontSize = 16.sp, maxLines = 1, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp))
     }
 }
 
+/** A question in its own window: the remote stays inside it, and Back means "keep things as they are". */
 @Composable
-private fun ExitDialog(onAnswer: (Boolean) -> Unit) {
-    val stay = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
-    Box(Modifier.fillMaxSize().background(Palette.Night.copy(alpha = 0.82f)), contentAlignment = Alignment.Center) {
+private fun ConfirmDialog(title: String, keep: String, confirm: String, detail: String? = null, onAnswer: (Boolean) -> Unit) {
+    Dialog(onDismissRequest = { onAnswer(false) }) {
+        val safe = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { safe.requestFocus() } }
         Column(
-            Modifier.background(Palette.Slate, RoundedCornerShape(28.dp)).padding(36.dp),
+            Modifier.background(Palette.Slate, RoundedCornerShape(28.dp)).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.exit_title), color = Palette.Cloud, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(28.dp))
+            Text(title, color = Palette.Cloud, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            detail?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, color = Palette.Mist, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PillButton(stringResource(R.string.exit_no), Modifier.focusRequester(stay)) { onAnswer(false) }
-                PillButton(stringResource(R.string.exit_yes)) { onAnswer(true) }
+                PillButton(keep, Modifier.focusRequester(safe)) { onAnswer(false) }
+                PillButton(confirm) { onAnswer(true) }
             }
         }
     }
@@ -193,14 +220,13 @@ private fun Aura(accent: Color) {
     )
 }
 
-/** The TV's web engine decides how smooth the services run: an old one is the first thing to update. */
+/** Shown only when the TV's web engine is old, because that alone makes every service slow. */
 @Composable
-private fun WebViewStatus() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+private fun OldEngineWarning(modifier: Modifier) {
+    val context = LocalContext.current
     val info = remember { WebEngine.status(context) }
     Text(
-        stringResource(if (info.old) R.string.webview_old else R.string.webview_ok, info.version),
-        color = if (info.old) Palette.Bolt else Palette.Fog,
-        fontSize = 14.sp,
+        if (info.old) stringResource(R.string.webview_old, info.version) else "",
+        modifier = modifier, color = Palette.Bolt, fontSize = 14.sp,
     )
 }

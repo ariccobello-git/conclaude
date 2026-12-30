@@ -17,6 +17,8 @@ data class CloudService(
      * light 720p one. Light is the default wherever the service accepts it.
      */
     val desktopByDefault: Boolean,
+    /** The service has its own page for televisions, much lighter to draw and made for the remote. */
+    val hasTvPage: Boolean = false,
     /** Top-level pages the in-app player may open: the service itself and its official sign-in pages. */
     val allowedHosts: List<String>,
 )
@@ -36,10 +38,11 @@ object Services {
         ),
         CloudService(
             id = "xbox", name = "Xbox Cloud Gaming", mono = "XC", color = 0xFF9BE27A,
-            startUrl = "https://www.xbox.com/play",
+            startUrl = "https://play.xbox.com/",
             note = "Game Pass Ultimate e giochi free-to-play",
             freeSessionMinutes = 0,
             desktopByDefault = false,
+            hasTvPage = true,
             allowedHosts = listOf("xbox.com") + microsoftLogin,
         ),
         CloudService(
@@ -82,9 +85,12 @@ object Services {
         return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome Safari/537.36"
     }
 
-    /** The TV's own Chrome user agent without the marks of an embedded page: services send it the light stream. */
-    fun lightUserAgent(webViewUserAgent: String): String =
-        webViewUserAgent.replace("; wv)", ")").replace(Regex("Version/[0-9.]+ "), "")
+    /**
+     * The TV's own Chrome user agent without the marks of an embedded page: services send it the light stream.
+     * With [tvPage] it also says it is a television, so the service sends its page for TVs.
+     */
+    fun lightUserAgent(webViewUserAgent: String, tvPage: Boolean = false): String =
+        webViewUserAgent.replace("; wv)", ")").replace(Regex("Version/[0-9.]+ "), "") + if (tvPage) " SmartTV" else ""
 
     /** "mm:ss" or "h:mm:ss" for the session clock. */
     fun formatElapsed(seconds: Long): String {

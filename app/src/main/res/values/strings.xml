@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">ConClaude</string>
     <string name="hub_title">Dove vuoi giocare?</string>
-    <string name="hub_subtitle">Versione di test: apri un servizio e controlla che il gioco parta qui dentro, con il gamepad.</string>
+    <string name="hub_subtitle">Scegli un servizio: i giochi si aprono qui dentro.</string>
     <string name="sign_out_all">Esci da tutti i servizi</string>
     <string name="signed_out">Sessioni cancellate da questa chiavetta</string>
     <string name="exit_title">Vuoi chiudere ConClaude?</string>
@@ -14,7 +14,7 @@
     <string name="menu_mode_tv">Modalità: fluida</string>
     <string name="menu_mode_desktop">Modalità: nitida, più pesante</string>
     <string name="menu_hub">Torna all’hub</string>
-    <string name="session_time">In gioco da %1$s</string>
+    <string name="session_time">Aperto da %1$s</string>
     <string name="free_hour_warning">Mancano 5 minuti alla fine della sessione gratuita: salva la partita.</string>
     <string name="blocked_page">Pagina esterna bloccata per sicurezza: %1$s</string>
     <string name="load_error">Il servizio non risponde. Controlla la rete e scegli Ricarica la pagina.</string>
@@ -22,4 +22,8 @@
     <string name="webview_ok">Motore web %1$s</string>
     <string name="webview_old">Motore web %1$s vecchio: aggiorna “Android System WebView” dal Play Store per giocare più fluido</string>
     <string name="response_time">Risposta del servizio: %1$s ms</string>
+    <string name="sign_out_title">Uscire da tutti i servizi?</string>
+    <string name="sign_out_detail">Cancella gli accessi salvati su questa TV. Per giocare dovrai rifare il login su ogni servizio.</string>
+    <string name="sign_out_no">Resta collegato</string>
+    <string name="sign_out_yes">Esci da tutti</string>
 </resources>
