@@ -1,8 +1,9 @@
 # ConClaude
 
-Hub di cloud gaming per Android TV (Xiaomi TV Stick): apre i player web ufficiali di GeForce NOW,
-Xbox Cloud Gaming, Boosteroid e Amazon Luna a tutto schermo dentro l'app, con un menu comune: Indietro tenuto premuto sul telecomando, oppure Start + Select sul gamepad.
-Nelle pagine e nei giochi il gamepad va direttamente al servizio.
+Hub di cloud gaming per Android TV (Xiaomi TV Stick). Apre il lettore TV di ogni servizio, che usa il
+decodificatore video della chiavetta senza passare da un browser: le app di GeForce NOW, Boosteroid e Amazon Luna,
+e per Xbox il lettore del ramo `xbox-player` (XStreaming modificato, AGPL-3.0).
+Se un lettore manca, l'hub aiuta a installarlo; il browser interno resta come riserva, più lenta.
 
 Built by Red-74.
 

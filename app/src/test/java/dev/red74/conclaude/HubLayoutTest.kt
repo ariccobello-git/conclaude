@@ -65,7 +65,10 @@ class HubLayoutTest {
 
     @Test fun gamepadAloneDrivesHubAndMenu() {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        press(KeyEvent.KEYCODE_BUTTON_A) // opens Xbox, the second card
+        press(KeyEvent.KEYCODE_BUTTON_A) // Xbox, the second card: its player is missing here
+        button(R.string.install_ok).assertIsFocused()
+        button(R.string.install_browser).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
         press(KeyEvent.KEYCODE_BACK, InputDevice.SOURCE_KEYBOARD, heldMs = 700) // held: the menu
         button(R.string.menu_resume).assertIsFocused()
         picture("menu")
@@ -82,6 +85,14 @@ class HubLayoutTest {
         button(R.string.sign_out_all).assertIsDisplayed()
         press(KeyEvent.KEYCODE_BUTTON_B)
         button(R.string.exit_no).assertIsDisplayed()
+    }
+
+    @Test fun findsOnlyTheRealPlayers() {
+        val luna = Services.byId("luna")!!.player
+        assertTrue(luna.matches("com.amazon.something", "Amazon Luna"))
+        assertFalse(luna.matches("net.fake.luna", "Amazon Luna"))
+        assertFalse(luna.matches("com.amazon.avod", "Prime Video"))
+        assertTrue(Services.byId("gfn")!!.player.matches("com.nvidia.geforcenow", "NVIDIA GeForce NOW"))
     }
 
     @Test fun gamepadReachesTheServiceUntouched() {

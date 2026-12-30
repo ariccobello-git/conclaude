@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = appCode
-        versionName = "0.1.0"
+        versionName = "0.2.0"
         buildConfigField("String", "BUILD_LABEL", "\"$appVersion\"")
     }
 
@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.lifecycle.compose)
     // Compiles Compose ahead of time on the stick from the libraries' baseline profiles: smooth from the first use.
     implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.compose.bom))

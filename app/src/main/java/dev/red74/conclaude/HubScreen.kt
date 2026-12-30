@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -47,7 +48,8 @@ import androidx.tv.material3.Text
 @Composable
 fun HubScreen(
     lastUsed: String?,
-    onOpen: (CloudService) -> Unit,
+    onPlay: (CloudService) -> Unit,
+    onOpenInBrowser: (CloudService) -> Unit,
     onSignOutAll: () -> Unit,
     askExit: Boolean,
     onExitAnswer: (Boolean) -> Unit,
@@ -56,6 +58,14 @@ fun HubScreen(
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
+    val context = LocalContext.current
+    // Looked up again each time the hub comes back on screen, for instance after installing one.
+    var installed by remember { mutableStateOf(emptySet<String>()) }
+    LifecycleResumeEffect(Unit) {
+        installed = Services.all.filter { it.player.launchIntent(context) != null }.map { it.id }.toSet()
+        onPauseOrDispose {}
+    }
+    var toInstall by remember { mutableStateOf<CloudService?>(null) }
     var askSignOut by remember { mutableStateOf(false) }
 
     // Sized for the 960 x 540 dp of an Android TV screen: HubLayoutTest checks that everything fits.
@@ -72,10 +82,14 @@ fun HubScreen(
                 Services.all.forEach { s ->
                     ServiceCard(
                         service = s,
+                        ready = s.id in installed,
                         modifier = Modifier.weight(1f)
                             .then(if (s.id == (lastUsed ?: Services.all.first().id)) Modifier.focusRequester(firstCard) else Modifier)
                             .onFocusChanged { if (it.isFocused) focusedColor = Color(s.color) },
-                        onClick = { onOpen(s) },
+                        onClick = {
+                            val intent = s.player.launchIntent(context)
+                            if (intent == null) toInstall = s else { onPlay(s); context.startActivity(intent) }
+                        },
                     )
                 }
             }
@@ -94,6 +108,17 @@ fun HubScreen(
             keep = stringResource(R.string.exit_no),
             confirm = stringResource(R.string.exit_yes),
             onAnswer = onExitAnswer,
+        )
+    }
+    toInstall?.let { s ->
+        ConfirmDialog(
+            title = stringResource(R.string.install_title, s.name),
+            detail = s.player.downloadAddress?.let { stringResource(R.string.install_downloader, it) }
+                ?: stringResource(R.string.install_store),
+            keep = stringResource(if (s.player.storeUri != null) R.string.install_go else R.string.install_ok),
+            confirm = stringResource(R.string.install_browser),
+            onAnswer = { browser -> toInstall = null; if (browser) onOpenInBrowser(s) else s.player.openStore(context) },
+            onBack = { toInstall = null },
         )
     }
     if (askSignOut) {
@@ -123,7 +148,7 @@ private fun Logo() {
 }
 
 @Composable
-private fun ServiceCard(service: CloudService, modifier: Modifier, onClick: () -> Unit) {
+private fun ServiceCard(service: CloudService, ready: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val tint = Color(service.color)
     Surface(
         onClick = onClick,
@@ -148,6 +173,11 @@ private fun ServiceCard(service: CloudService, modifier: Modifier, onClick: () -
             Text(service.name, color = Palette.Cloud, fontSize = 21.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
             Spacer(Modifier.weight(1f))
             Text(service.note, color = Palette.Mist, fontSize = 14.sp, lineHeight = 19.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(if (ready) R.string.player_ready else R.string.player_missing),
+                color = if (ready) Palette.Ok else Palette.Bolt, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
@@ -173,8 +203,8 @@ fun PillButton(label: String, modifier: Modifier = Modifier, primary: Boolean = 
 
 /** A question in its own window: the remote stays inside it, and Back means "keep things as they are". */
 @Composable
-private fun ConfirmDialog(title: String, keep: String, confirm: String, detail: String? = null, onAnswer: (Boolean) -> Unit) {
-    Dialog(onDismissRequest = { onAnswer(false) }) {
+private fun ConfirmDialog(title: String, keep: String, confirm: String, detail: String? = null, onBack: (() -> Unit)? = null, onAnswer: (Boolean) -> Unit) {
+    Dialog(onDismissRequest = { onBack?.invoke() ?: onAnswer(false) }) {
         val safe = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { safe.requestFocus() } }
         Column(

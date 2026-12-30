@@ -14,6 +14,7 @@ data class CloudService(
     val freeSessionMinutes: Int,
     /** Top-level pages the in-app player may open: the service itself and its official sign-in pages. */
     val allowedHosts: List<String>,
+    val player: NativePlayer,
 ) {
     /** Hosts of the player itself: its pages and games read the gamepad directly. */
     val playerHosts: List<String> = listOfNotNull(java.net.URI(startUrl).host, "luna.amazon.com".takeIf { id == "luna" })
@@ -30,6 +31,7 @@ object Services {
             note = "Gratis: sessioni da 1 ora con pubblicità",
             freeSessionMinutes = 60,
             allowedHosts = listOf("geforcenow.com", "nvidia.com", "nvgs.nvidia.cn") + socialLogin + microsoftLogin,
+            player = NativePlayer("com.nvidia.", "geforce now", "market://details?id=com.nvidia.geforcenow"),
         ),
         CloudService(
             id = "xbox", name = "Xbox Cloud Gaming", mono = "XC", color = 0xFF9BE27A,
@@ -37,6 +39,10 @@ object Services {
             note = "Game Pass Ultimate e giochi free-to-play",
             freeSessionMinutes = 0,
             allowedHosts = listOf("xbox.com") + microsoftLogin,
+            player = NativePlayer(
+                "dev.red74.conclaude.xbox", "xbox", storeUri = null,
+                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test1/xbox.apk",
+            ),
         ),
         CloudService(
             id = "boosteroid", name = "Boosteroid", mono = "BO", color = 0xFF6FA8FF,
@@ -44,6 +50,7 @@ object Services {
             note = "Con abbonamento",
             freeSessionMinutes = 0,
             allowedHosts = listOf("boosteroid.com") + socialLogin,
+            player = NativePlayer("com.boosteroid", "boosteroid", "market://details?id=com.boosteroidtv.streaming"),
         ),
         CloudService(
             id = "luna", name = "Amazon Luna", mono = "AL", color = 0xFFC9A3FF,
@@ -51,6 +58,7 @@ object Services {
             note = "Incluso con Prime",
             freeSessionMinutes = 0,
             allowedHosts = listOf("luna.amazon.it", "luna.amazon.com", "amazon.it", "amazon.com", "amazon.eu", "media-amazon.com"),
+            player = NativePlayer("com.amazon.", "luna", "market://search?q=Amazon%20Luna&c=apps"),
         ),
     )
 

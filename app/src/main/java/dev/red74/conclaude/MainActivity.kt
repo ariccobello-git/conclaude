@@ -44,7 +44,8 @@ class MainActivity : ComponentActivity() {
                     BackHandler(enabled = !askExit) { askExit = true }
                     HubScreen(
                         lastUsed = remember { prefs.getString("last", null) },
-                        onOpen = ::open,
+                        onPlay = { service -> prefs.edit().putString("last", service.id).apply(); dropSession() },
+                        onOpenInBrowser = ::open,
                         onSignOutAll = ::signOutAll,
                         askExit = askExit,
                         onExitAnswer = { close -> askExit = false; if (close) finish() },

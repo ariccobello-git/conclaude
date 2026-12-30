@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">ConClaude</string>
     <string name="hub_title">Dove vuoi giocare?</string>
-    <string name="hub_subtitle">Scegli un servizio: i giochi si aprono qui dentro.</string>
+    <string name="hub_subtitle">Scegli un servizio: si apre il suo lettore veloce.</string>
     <string name="sign_out_all">Esci da tutti i servizi</string>
     <string name="signed_out">Sessioni cancellate da questa chiavetta</string>
     <string name="exit_title">Vuoi chiudere ConClaude?</string>
@@ -31,4 +31,12 @@
     <string name="engine_stopped">Il servizio si è interrotto. Aprilo di nuovo: i tuoi accessi sono salvi.</string>
     <string name="menu_sound_normal">Suono: normale</string>
     <string name="menu_sound_steady">Suono: più stabile</string>
+    <string name="player_ready">Pronto</string>
+    <string name="player_missing">Da installare</string>
+    <string name="install_title">Installa il lettore di %1$s</string>
+    <string name="install_store">Gioca senza browser: è molto più leggero per la chiavetta. Dopo l’installazione torna qui.</string>
+    <string name="install_downloader">Gioca senza browser. Apri Downloader e scrivi:\n%1$s</string>
+    <string name="install_go">Installa</string>
+    <string name="install_ok">Ho capito</string>
+    <string name="install_browser">Usa il browser (lento)</string>
 </resources>
