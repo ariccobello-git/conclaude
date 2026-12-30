@@ -46,6 +46,7 @@ jobs:
           set -o pipefail
           LABEL="${INPUT_TAG}"
           if [ -z "${LABEL}" ] && [ "${REF_TYPE}" = "tag" ]; then LABEL="${REF_NAME}"; fi
+          if [ -z "${LABEL}" ] && [ -f release.txt ]; then LABEL="$(tr -d ' \r\n' < release.txt)"; fi
           if [ -z "${LABEL}" ]; then LABEL="${COMMIT:0:7}"; fi
           chmod +x ./gradlew
           ./gradlew --no-daemon --continue -PappVersion="${LABEL}" -PappCode="${{ github.run_number }}" testDebugUnitTest lintDebug assembleDebug 2>&1 | tee build.log
@@ -69,11 +70,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  # Only when asked: a pushed tag like v0.1.0-test1, or a manual run with release_tag filled in.
+  # Publishes the version written in release.txt when it is pushed to main (and not published yet),
+  # a pushed tag like v0.1.0-test1, or a manual run with release_tag filled in.
   # The APK goes on a public pre-release, so the Downloader app on the TV gets a direct link.
   release:
     name: Publish APK
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -93,7 +95,13 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          TAG="${TAG_INPUT:-${REF_NAME}}"
+          TAG="${TAG_INPUT}"
+          if [ -z "${TAG}" ] && [[ "${GITHUB_REF}" == refs/tags/* ]]; then TAG="${REF_NAME}"; fi
+          if [ -z "${TAG}" ]; then TAG="$(tr -d ' \r\n' < release.txt)"; fi
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::notice::${TAG} is already published: nothing to do. Write the next version in release.txt to publish a new one."
+            exit 0
+          fi
           [[ "${TAG}" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "::error::Tag must look like v0.1.0-test1"; exit 1; }
           cp dist/app-debug.apk dist/conclaude.apk
           (cd dist && sha256sum conclaude.apk > conclaude.apk.sha256)
