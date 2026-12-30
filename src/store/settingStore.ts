@@ -75,6 +75,7 @@ export type Settings = {
   native_portrait_mode: boolean;
   native_portrait_gamepad_layout: any[];
   native_low_latency_decoder: boolean;
+  fast_response: boolean;
   show_virtual_gamead: boolean;
   virtual_gamepad_opacity: number;
   virtual_gamepad_joystick: number;
@@ -168,6 +169,7 @@ const defaultSettings: Settings = {
   native_portrait_mode: false,
   native_portrait_gamepad_layout: [],
   native_low_latency_decoder: false,
+  fast_response: true,
   show_virtual_gamead: false,
   virtual_gamepad_opacity: 0.7,
   custom_virtual_gamepad: '',
@@ -228,7 +230,7 @@ const defaultSettings: Settings = {
   use_msal_login: false,
   enable_microphone: false,
   debug: false,
-  show_session_report: true,
+  show_session_report: false,
   preview_features: false,
 };
 
@@ -262,7 +264,9 @@ export const saveSettings = (settings: Settings) => {
       !!totalSettings.enable_stereo_audio,
     );
     NativeModules.AudioSettingModule?.setLowLatencyDecoderEnabled?.(
-      !!totalSettings.native_low_latency_decoder,
+      Platform.isTV
+        ? totalSettings.fast_response !== false
+        : !!totalSettings.native_low_latency_decoder,
     );
   } catch (error) {
     log.warn('sync native settings failed:', error);

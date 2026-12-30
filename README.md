@@ -9,6 +9,9 @@ Modifiche (30 dicembre 2026):
 - tolto il componente di statistiche Umeng;
 - tolti i permessi microfono, stato del telefono, archivio, installazione app e Bluetooth;
 - nessun server di appoggio di terzi e nessun controllo aggiornamenti dell'app originale; elenco giochi incluso nell'app;
+- nuova interfaccia per TV in `src/tv` (home a file di copertine, catalogo, ricerca, scheda gioco, accesso dal telefono, impostazioni, attesa) e testi italiani;
+- caratteri Bricolage Grotesque e Figtree (licenza OFL, vedi `licenses`);
+- comandi inviati subito, coda audio corta, audio e video separati, decodifica a basso ritardo;
 - solo 32 bit (Xiaomi TV Stick 4K), dati di velocità mostrati in gioco, italiano come lingua dei giochi.
 
 Compilazione: `yarn install`, poi `cd android && ./gradlew assembleProdRelease` (JDK 17, NDK 23.1.7779620, Rust con `armv7-linux-androideabi`).

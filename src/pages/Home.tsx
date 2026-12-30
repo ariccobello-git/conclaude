@@ -45,6 +45,8 @@ import {
 } from '../store/consolesStore';
 import MsalAuth from '../components/MsalAuth';
 import SessionReportModal from '../components/SessionReportModal';
+import TvWelcome from '../tv/TvWelcome';
+import {s as tv} from '../tv/strings';
 import Spinner from '../components/Spinner';
 
 const log = debugFactory('HomeScreen');
@@ -128,6 +130,8 @@ function HomeScreen({navigation, route}) {
   const webTokenRef = React.useRef(null);
 
   const _xHomeApiRef = React.useRef<any>(null);
+  const _callbacks = React.useRef<any>(null);
+  const _signInHere = React.useRef<any>(null);
 
   const dispatch = useDispatch();
 
@@ -145,6 +149,12 @@ function HomeScreen({navigation, route}) {
     () => [styles.emptyConsoleCard, theme.dark && styles.emptyConsoleCardDark],
     [theme.dark],
   );
+
+  React.useEffect(() => {
+    if (Platform.isTV && isFocused && isLogined) {
+      navigation.navigate('Cloud');
+    }
+  }, [isFocused, isLogined, navigation]);
 
   // 1. One-time mount initialization (listeners, non-blocking checks)
   React.useEffect(() => {
@@ -251,6 +261,11 @@ function HomeScreen({navigation, route}) {
       setShowLogin(false);
       setShowMsalLogin(false);
       setShowMsal(false);
+      if (Platform.isTV) {
+        // On TV the catalogue opens by itself; consoles are not listed.
+        setLoading(false);
+        return;
+      }
 
       const webApi = new WebApi(_webToken);
 
@@ -319,6 +334,12 @@ function HomeScreen({navigation, route}) {
         ]);
       }
     };
+
+    _callbacks.current = [
+      authenticationCompleted,
+      authenticationFailed,
+      authenticationProgress,
+    ];
 
     if (!_authentication.current) {
       log.info('Authentication initial.');
@@ -589,6 +610,7 @@ function HomeScreen({navigation, route}) {
 
   useGamepadNavigation({
     enabled:
+      !Platform.isTV &&
       isFocused &&
       !loading &&
       !showLogin &&
@@ -684,6 +706,7 @@ function HomeScreen({navigation, route}) {
 
   useGamepadNavigation({
     enabled:
+      !Platform.isTV &&
       isFocused &&
       !loading &&
       (showLogin || showMsalLogin) &&
@@ -1145,6 +1168,56 @@ function HomeScreen({navigation, route}) {
       );
     }
   };
+
+  if (Platform.isTV) {
+    const canSignInHere = !!_redirect.current?.sisuAuth;
+    const choosing = showLogin || showMsalLogin;
+    return (
+      <TvWelcome
+        active={isFocused}
+        busy={
+          loading || msalBtnLoading || !(choosing || showMsal)
+            ? loadingText || tv('loadingCatalog')
+            : ''
+        }
+        canSignInHere={canSignInHere}
+        code={showMsal ? msalData : null}
+        onSignIn={() => {
+          // Coming back from the phone sign-in: use the TV one again.
+          if (_signInHere.current) {
+            _authentication.current = _signInHere.current;
+            dispatch({
+              type: 'SET_AUTHENTICATION',
+              payload: _authentication.current,
+            });
+          }
+          handleLogin();
+        }}
+        onPhone={() => {
+          if (!(_authentication.current instanceof MsalAuthentication)) {
+            _signInHere.current = _authentication.current;
+            const [done, failed, progress] = _callbacks.current;
+            _authentication.current = new MsalAuthentication(
+              done,
+              failed,
+              progress,
+            );
+            dispatch({
+              type: 'SET_AUTHENTICATION',
+              payload: _authentication.current,
+            });
+          }
+          setShowLogin(false);
+          handleMsalLogin();
+        }}
+        onCancelCode={() => {
+          setShowMsal(false);
+          setShowMsalLogin(true);
+        }}
+        onExit={() => BackHandler.exitApp()}
+      />
+    );
+  }
 
   return (
     <View

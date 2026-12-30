@@ -33,6 +33,8 @@ import {
   useGamepadConnectedState,
 } from '../utils/useGamepadNavigation';
 
+import TvHome from '../tv/TvHome';
+import {buildSections} from '../tv/sections';
 import Spinner from '../components/Spinner';
 import XStreamingGameCard from '../components/XStreamingGameCard';
 import XboxLogo from '../components/XboxLogo';
@@ -2312,6 +2314,7 @@ function CloudScreen({navigation, route}: any) {
   // Event-driven Gamepad & Remote Navigation Engine
   useGamepadNavigation({
     enabled:
+      !Platform.isTV &&
       isScreenFocused &&
       !showFilterModal &&
       !showSortModal &&
@@ -3261,6 +3264,58 @@ function CloudScreen({navigation, route}: any) {
     focusedIndex,
     t,
   ]);
+
+  const tvSections = React.useMemo(
+    () =>
+      Platform.isTV
+        ? buildSections({
+            recent: recentTitles,
+            favorites: favoriteTitles,
+            gamepass: playWithGamePassTitles,
+            newest: newTitles,
+            owned: streamYourOwnTitlesData.filter(
+              item => item?.details?.hasEntitlement,
+            ),
+            freeAds: showFreeWithAds ? freeWithAdsTitles : [],
+            leaving: leavingSoonTitles,
+            ubisoft: ubisoftTitlesData,
+          })
+        : [],
+    [
+      recentTitles,
+      favoriteTitles,
+      playWithGamePassTitles,
+      newTitles,
+      streamYourOwnTitlesData,
+      showFreeWithAds,
+      freeWithAdsTitles,
+      leavingSoonTitles,
+      ubisoftTitlesData,
+    ],
+  );
+
+  if (Platform.isTV) {
+    return (
+      <TvHome
+        active={isScreenFocused}
+        loading={loading}
+        limited={isLimited}
+        width={screenWidth}
+        height={screenHeight}
+        sections={tvSections}
+        allGames={titles}
+        gamertag={gamertag}
+        gamerpic={gamerpic}
+        lang={getSettings().preferred_game_language || 'it-IT'}
+        isStarred={isItemStarred}
+        onOpen={handleViewDetail}
+        onPlay={handleDirectPlay}
+        onStar={handleToggleStar}
+        onSettings={() => navigation.navigate('Settings')}
+        onExit={() => BackHandler.exitApp()}
+      />
+    );
+  }
 
   return (
     <View

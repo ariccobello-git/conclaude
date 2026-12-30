@@ -2,6 +2,7 @@ import {NativeModules, Platform} from 'react-native';
 
 export const SUPPORTED_LOCALES = [
   'en',
+  'it',
   'id',
   'zh',
   'zht',
@@ -38,6 +39,9 @@ export const normalizeAppLocale = (locale?: string | null): SupportedLocale => {
 
   if (raw.startsWith('id') || raw.startsWith('in')) {
     return 'id';
+  }
+  if (raw.startsWith('it')) {
+    return 'it';
   }
   if (raw.startsWith('de')) {
     return 'de';

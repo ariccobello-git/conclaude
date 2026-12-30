@@ -386,6 +386,7 @@ export function NativeStreamScreenBase({
   const [webrtcClient, setWebrtcClient] = React.useState<any>(undefined);
   const [remote, setRemote] = React.useState<any>(null);
   const remoteStream = React.useRef<any>(null);
+  const lastStickSend = React.useRef(0);
   const audioGainRef = React.useRef(1);
   const keepaliveInterval = React.useRef<any>(null);
   const performanceInterval = React.useRef<any>(null);
@@ -1817,9 +1818,9 @@ export function NativeStreamScreenBase({
 
           if (webrtcClient) {
             if (_settings.coop && coopGpStates) {
-              webrtcClient.setGamepadState(coopGpStates);
+              webrtcClient.pushGamepadState(coopGpStates);
             } else {
-              webrtcClient.setGamepadState(targetState);
+              webrtcClient.pushGamepadState(targetState);
             }
           }
 
@@ -1864,9 +1865,9 @@ export function NativeStreamScreenBase({
               menuLongPressTriggered.current = false;
               if (webrtcClient) {
                 if (_settings.coop && coopGpStates) {
-                  webrtcClient.setGamepadState(coopGpStates);
+                  webrtcClient.pushGamepadState(coopGpStates);
                 } else {
-                  webrtcClient.setGamepadState(targetState);
+                  webrtcClient.pushGamepadState(targetState);
                 }
               }
               return;
@@ -1885,9 +1886,9 @@ export function NativeStreamScreenBase({
           }
           if (webrtcClient) {
             if (_settings.coop && coopGpStates) {
-              webrtcClient.setGamepadState(coopGpStates);
+              webrtcClient.pushGamepadState(coopGpStates);
             } else {
-              webrtcClient.setGamepadState(targetState);
+              webrtcClient.pushGamepadState(targetState);
             }
           }
         },
@@ -1924,9 +1925,9 @@ export function NativeStreamScreenBase({
           if (webrtcClient) {
             const targetState = resolveGamepadState(event.gamepadIndex);
             if (_settings.coop && coopGpStates) {
-              webrtcClient.setGamepadState(coopGpStates);
+              webrtcClient.pushGamepadState(coopGpStates);
             } else if (targetState) {
-              webrtcClient.setGamepadState(targetState);
+              webrtcClient.pushGamepadState(targetState);
             }
           }
         },
@@ -1940,9 +1941,9 @@ export function NativeStreamScreenBase({
           if (webrtcClient) {
             const targetState = resolveGamepadState(event.gamepadIndex);
             if (_settings.coop && coopGpStates) {
-              webrtcClient.setGamepadState(coopGpStates);
+              webrtcClient.pushGamepadState(coopGpStates);
             } else if (targetState) {
-              webrtcClient.setGamepadState(targetState);
+              webrtcClient.pushGamepadState(targetState);
             }
           }
         },
@@ -1979,6 +1980,13 @@ export function NativeStreamScreenBase({
             -1,
             Math.min(1, Number((normRy + gyroStick.current.y).toFixed(3))),
           );
+          const now = Date.now();
+          if (now - lastStickSend.current >= 8) {
+            lastStickSend.current = now;
+            webrtcClient?.pushGamepadState(
+              _settings.coop && coopGpStates ? coopGpStates : targetState,
+            );
+          }
         },
       );
 
@@ -2022,6 +2030,9 @@ export function NativeStreamScreenBase({
             targetState.RightTrigger =
               event.rightTrigger >= 0.05 ? event.rightTrigger : 0;
           }
+          webrtcClient?.pushGamepadState(
+            _settings.coop && coopGpStates ? coopGpStates : targetState,
+          );
         },
       );
 
@@ -4212,16 +4223,19 @@ export function NativeStreamScreenBase({
             active: settings.framegen_quality > 0,
           });
         }
-        items.push({
-          id: 'toggleVirtualGamepad',
-          title: t('Toggle Virtual Gamepad'),
-          active: showVirtualGamepad,
-        });
-        items.push({
-          id: 'toggleRecording',
-          title: activeRecording ? t('Stop Recording') : t('Start Recording'),
-          active: activeRecording,
-        });
+        // On TV there is no touch screen, and recording slows the game.
+        if (!Platform.isTV) {
+          items.push({
+            id: 'toggleVirtualGamepad',
+            title: t('Toggle Virtual Gamepad'),
+            active: showVirtualGamepad,
+          });
+          items.push({
+            id: 'toggleRecording',
+            title: activeRecording ? t('Stop Recording') : t('Start Recording'),
+            active: activeRecording,
+          });
+        }
         items.push({
           id: 'takeScreenshot',
           title: t('Take Screenshot'),
@@ -4936,6 +4950,7 @@ export function NativeStreamScreenBase({
           <Spinner
             loading={true}
             text={loadingText}
+            game={route.params?.titleItem}
             textStyle={
               showLoadingPoster ? styles.loadingSpinnerText : undefined
             }
@@ -5018,6 +5033,7 @@ export function NativeStreamScreenBase({
         <Spinner
           loading={true}
           text={loadingText}
+          game={route.params?.titleItem}
           textStyle={showLoadingPoster ? styles.loadingSpinnerText : undefined}
           cancelable={true}
           closeCb={() => {

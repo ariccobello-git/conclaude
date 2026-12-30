@@ -6,6 +6,7 @@ import {
   Linking,
   useColorScheme,
   NativeModules,
+  Platform,
   StyleSheet,
   View,
   Easing,
@@ -24,6 +25,7 @@ import {
 } from 'react-native-paper';
 
 import {
+  CardStyleInterpolators,
   createStackNavigator,
   HeaderStyleInterpolators,
 } from '@react-navigation/stack';
@@ -60,6 +62,8 @@ import NativeStreamScreen from './pages/NativeStream';
 import NativePortraitStreamScreen from './pages/NativePortraitStream';
 import NanoStreamScreen from './pages/NanoStream';
 import SettingsScreen from './pages/Settings';
+import TvSettings from './tv/TvSettings';
+import {C as TV} from './tv/kit';
 import SettingsGroupScreen from './pages/SettingsGroup';
 import SettingDetailScreen from './pages/SettingDetail';
 import LsfgDllGuideScreen from './pages/LsfgDllGuide';
@@ -122,7 +126,7 @@ const {LightTheme, DarkTheme} = adaptNavigationTheme({
 });
 
 const PAGE_BACKGROUND_LIGHT = '#FCFBFF';
-const PAGE_BACKGROUND_DARK = '#111320';
+const PAGE_BACKGROUND_DARK = Platform.isTV ? TV.night : '#111320';
 
 const withPageBackground = (ScreenComponent: any) => {
   const WrappedScreen = (props: any) => {
@@ -136,7 +140,9 @@ const withPageBackground = (ScreenComponent: any) => {
           styles.backgroundScreen,
           isLight ? styles.backgroundScreenLight : styles.backgroundScreenDark,
         ]}>
-        <XboxSymbolBackground isLight={isLight} primaryColor={primaryColor} />
+        {Platform.isTV ? null : (
+          <XboxSymbolBackground isLight={isLight} primaryColor={primaryColor} />
+        )}
         <View style={styles.backgroundContent}>
           <ScreenComponent {...props} />
         </View>
@@ -440,7 +446,7 @@ function App() {
   }, []);
 
   const primaryColor = normalizeHexColor(
-    settings.theme_primary_color,
+    Platform.isTV ? '#6FA8FF' : settings.theme_primary_color,
     DEFAULT_THEME_PRIMARY_COLOR,
   );
   const paperLightTheme = applyPrimaryColorToPaperTheme(
@@ -523,7 +529,15 @@ function App() {
                 openTitleShortcut(shortcut);
               }
             }}>
-            <RootStack.Navigator>
+            <RootStack.Navigator
+              screenOptions={
+                Platform.isTV
+                  ? {
+                      cardStyleInterpolator:
+                        CardStyleInterpolators.forFadeFromCenter,
+                    }
+                  : undefined
+              }>
               <RootStack.Group>
                 <RootStack.Screen
                   name="Home"
@@ -538,8 +552,15 @@ function App() {
                   component={CloudBackgroundScreen}
                   options={{headerShown: false}}
                 />
+                {Platform.isTV ? (
+                  <RootStack.Screen
+                    name="Settings"
+                    component={TvSettings}
+                    options={{headerShown: false}}
+                  />
+                ) : null}
                 <RootStack.Screen
-                  name="Settings"
+                  name={Platform.isTV ? 'AdvancedSettings' : 'Settings'}
                   component={SettingsBackgroundScreen}
                   options={{
                     title: t('Settings'),
@@ -698,6 +719,7 @@ function App() {
                 <RootStack.Screen
                   name="TitleDetail"
                   component={TitleDetailBackgroundScreen}
+                  options={{headerShown: !Platform.isTV}}
                 />
                 <RootStack.Screen
                   name="AchivementDetail"

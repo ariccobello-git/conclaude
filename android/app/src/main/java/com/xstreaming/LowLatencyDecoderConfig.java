@@ -5,13 +5,13 @@ import android.content.SharedPreferences;
 
 public final class LowLatencyDecoderConfig {
     private static final String PREF_NAME = "xstreaming_low_latency_decoder_config";
-    private static final String KEY_ENABLED = "native_low_latency_decoder";
+    private static final String KEY_ENABLED = "fast_response";
 
     private LowLatencyDecoderConfig() {}
 
     public static boolean isEnabled(Context context) {
         SharedPreferences preferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        return preferences.getBoolean(KEY_ENABLED, false);
+        return preferences.getBoolean(KEY_ENABLED, true);
     }
 
     public static void setEnabled(Context context, boolean enabled) {

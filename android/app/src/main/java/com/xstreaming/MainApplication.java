@@ -139,6 +139,10 @@ public class MainApplication extends Application implements ReactApplication {
     EglBase.Context eglContext = EglUtils.getRootEglBaseContext();
     options.videoEncoderFactory = new H264AndSoftwareVideoEncoderFactory(eglContext);
     options.videoDecoderFactory = new LowLatencyVideoDecoderFactory(eglContext);
+    if (LowLatencyDecoderConfig.isEnabled(this)) {
+      // Show each frame as soon as it is decoded instead of queueing it.
+      options.fieldTrials = "WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/";
+    }
 
     boolean stereoEnabled = AudioConfig.isStereoEnabled(this);
     AudioAttributes audioAttributes = new AudioAttributes.Builder()
@@ -153,17 +157,6 @@ public class MainApplication extends Application implements ReactApplication {
                 .setUseStereoInput(false)
                 .setUseStereoOutput(stereoEnabled)
                 .setEnableVolumeLogger(false);
-
-    audioDeviceModuleBuilder.setAudioTrackStateCallback(new JavaAudioDeviceModule.AudioTrackStateCallback() {
-      @Override
-      public void onWebRtcAudioTrackStart() {
-        com.xstreaming.webrtc.WebRtcAudioHook.hookAudioTrack(options.audioDeviceModule);
-      }
-
-      @Override
-      public void onWebRtcAudioTrackStop() {
-      }
-    });
 
     options.audioDeviceModule = audioDeviceModuleBuilder.createAudioDeviceModule();
 

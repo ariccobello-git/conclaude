@@ -304,7 +304,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
             card.setFocusable(false);
             card.setFocusableInTouchMode(false);
             GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(Color.argb(242, 18, 21, 26));
+            cardBg.setColor(Color.argb(246, 20, 27, 62));
             cardBg.setCornerRadius(dp(activity, 18));
             cardBg.setStroke(dp(activity, 1), Color.argb(35, 255, 255, 255));
             card.setBackground(cardBg);
@@ -327,7 +327,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
                 back.setText("‹  " + backLabel);
                 back.setTextSize(13);
                 back.setTypeface(Typeface.DEFAULT_BOLD);
-                back.setTextColor(Color.parseColor("#34D399"));
+                back.setTextColor(Color.parseColor("#FFD34E"));
                 back.setGravity(Gravity.CENTER_VERTICAL);
                 back.setOnClickListener(v -> {
                     resolveCurrentOption("back", -1, "");
@@ -348,7 +348,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
 
             ImageView playtimeIcon = new ImageView(activity);
             playtimeIcon.setImageResource(R.drawable.ic_bs_clock);
-            playtimeIcon.setColorFilter(Color.parseColor("#10B981"));
+            playtimeIcon.setColorFilter(Color.parseColor("#FFD34E"));
             LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(
                     dp(activity, 12),
                     dp(activity, 12)
@@ -357,7 +357,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
             playtimeChip.addView(playtimeIcon, clockParams);
 
             final TextView playtimeText = new TextView(activity);
-            playtimeText.setTextColor(Color.parseColor("#E5E7EB"));
+            playtimeText.setTextColor(Color.parseColor("#EEF1FA"));
             playtimeText.setTextSize(11);
             playtimeText.setTypeface(Typeface.DEFAULT_BOLD);
             playtimeText.setSingleLine(true);
@@ -429,7 +429,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
 
             TextView closeBtn = new TextView(activity);
             closeBtn.setText("✕");
-            closeBtn.setTextColor(Color.parseColor("#9CA3AF"));
+            closeBtn.setTextColor(Color.parseColor("#A9B2D6"));
             closeBtn.setTextSize(13);
             closeBtn.setTypeface(Typeface.DEFAULT_BOLD);
             closeBtn.setGravity(Gravity.CENTER);
@@ -470,7 +470,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
 
                 ImageView boostIcon = new ImageView(activity);
                 boostIcon.setImageResource(R.drawable.ic_bs_volume);
-                boostIcon.setColorFilter(Color.parseColor("#9CA3AF"));
+                boostIcon.setColorFilter(Color.parseColor("#A9B2D6"));
                 LinearLayout.LayoutParams boostIconParams = new LinearLayout.LayoutParams(
                         dp(activity, 16),
                         dp(activity, 16)
@@ -480,9 +480,9 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
 
                 audioGainContent.setOnFocusChangeListener((v, hasFocus) -> {
                     if (hasFocus) {
-                        boostIcon.setColorFilter(Color.parseColor("#10B981"));
+                        boostIcon.setColorFilter(Color.parseColor("#FFD34E"));
                     } else {
-                        boostIcon.setColorFilter(Color.parseColor("#9CA3AF"));
+                        boostIcon.setColorFilter(Color.parseColor("#A9B2D6"));
                     }
                 });
 
@@ -490,17 +490,17 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
                 audioGainSlider.setMax(10);
                 audioGainSlider.setProgress(audioGain);
                 audioGainSlider.setFocusable(false);
-                audioGainSlider.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#10B981")));
-                audioGainSlider.setThumbTintList(ColorStateList.valueOf(Color.parseColor("#10B981")));
+                audioGainSlider.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FFD34E")));
+                audioGainSlider.setThumbTintList(ColorStateList.valueOf(Color.parseColor("#FFD34E")));
 
                 TextView audioGainLabel = new TextView(activity);
                 audioGainLabel.setText(audioGain + "x");
-                audioGainLabel.setTextColor(Color.parseColor("#34D399"));
+                audioGainLabel.setTextColor(Color.parseColor("#FFD34E"));
                 audioGainLabel.setTextSize(11);
                 audioGainLabel.setTypeface(Typeface.DEFAULT_BOLD);
                 audioGainLabel.setGravity(Gravity.CENTER);
                 GradientDrawable badgeBg = new GradientDrawable();
-                badgeBg.setColor(Color.argb(40, 16, 185, 129));
+                badgeBg.setColor(Color.argb(40, 255, 211, 78));
                 badgeBg.setCornerRadius(dp(activity, 5));
                 audioGainLabel.setBackground(badgeBg);
                 audioGainLabel.setPadding(dp(activity, 6), dp(activity, 2), dp(activity, 6), dp(activity, 2));
@@ -912,7 +912,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(activity, 14), dp(activity, 12), dp(activity, 14), dp(activity, 14));
             GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(Color.parseColor("#161B22"));
+            cardBg.setColor(Color.parseColor("#141B3E"));
             cardBg.setCornerRadius(dp(activity, 16));
             cardBg.setStroke(dp(activity, 1), Color.argb(36, 255, 255, 255));
             card.setBackground(cardBg);
@@ -941,7 +941,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
 
             TextView closeBtn = new TextView(activity);
             closeBtn.setText("✕");
-            closeBtn.setTextColor(Color.parseColor("#9CA3AF"));
+            closeBtn.setTextColor(Color.parseColor("#A9B2D6"));
             closeBtn.setTextSize(13);
             closeBtn.setGravity(Gravity.CENTER);
             GradientDrawable closeBg = new GradientDrawable();
@@ -1087,7 +1087,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
         if (item.iconRes != 0) {
             ImageView iconView = new ImageView(activity);
             iconView.setImageResource(item.iconRes);
-            int iconColor = isDanger ? Color.parseColor("#FCA5A5") : Color.parseColor("#9CA3AF");
+            int iconColor = isDanger ? Color.parseColor("#FCA5A5") : Color.parseColor("#A9B2D6");
             iconView.setColorFilter(iconColor);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
                     dp(activity, 16),
@@ -1116,7 +1116,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
         if (item.active) {
             View dot = new View(activity);
             GradientDrawable dotBg = new GradientDrawable();
-            dotBg.setColor(Color.parseColor("#10B981"));
+            dotBg.setColor(Color.parseColor("#FFD34E"));
             dotBg.setCornerRadius(dp(activity, 4));
             dot.setBackground(dotBg);
             LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
@@ -1274,10 +1274,10 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
     private StateListDrawable createOptionBackground(Context context, boolean isDanger) {
         StateListDrawable states = new StateListDrawable();
 
-        int normalColor = isDanger ? Color.argb(34, 239, 68, 68) : Color.argb(22, 255, 255, 255);
-        int focusedColor = isDanger ? Color.argb(68, 239, 68, 68) : Color.argb(55, 255, 255, 255);
+        int normalColor = isDanger ? Color.argb(34, 239, 68, 68) : Color.argb(110, 43, 58, 134);
+        int focusedColor = isDanger ? Color.argb(96, 239, 68, 68) : Color.argb(255, 43, 58, 134);
         int pressedColor = isDanger ? Color.argb(96, 239, 68, 68) : Color.argb(85, 255, 255, 255);
-        int strokeColor = isDanger ? Color.parseColor("#EF4444") : Color.parseColor("#10B981");
+        int strokeColor = isDanger ? Color.parseColor("#EF4444") : Color.parseColor("#FFD34E");
 
         GradientDrawable pressed = new GradientDrawable();
         pressed.setColor(pressedColor);
@@ -1287,7 +1287,7 @@ public class NativeInputDialogModule extends ReactContextBaseJavaModule {
         GradientDrawable focused = new GradientDrawable();
         focused.setColor(focusedColor);
         focused.setCornerRadius(dp(context, 12));
-        focused.setStroke(dp(context, 1.5f), strokeColor);
+        focused.setStroke(dp(context, 2.5f), strokeColor);
 
         GradientDrawable normal = new GradientDrawable();
         normal.setColor(normalColor);

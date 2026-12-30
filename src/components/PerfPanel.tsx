@@ -194,6 +194,11 @@ const PerfPanel: React.FC<Props> = ({
             {t('DT')}: {performance.decode || '-1'}
           </Text>
         </View>
+        {performance.audio ? (
+          <View style={metricStyle}>
+            <Text style={styles.text}>Audio: {performance.audio}</Text>
+          </View>
+        ) : null}
         {battery > -1 && (
           <View style={metricStyle}>
             <Text style={styles.text}>{renderBattery(battery)}</Text>

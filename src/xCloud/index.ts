@@ -955,7 +955,11 @@ export default class XcloudApi {
   ): Promise<any[]> {
     const _settings = getSettings();
     const lang =
-      _settings.preferred_game_language.indexOf('zh') > -1 ? 'zh-TW' : 'en-US';
+      _settings.preferred_game_language.indexOf('zh') > -1
+        ? 'zh-TW'
+        : _settings.preferred_game_language.indexOf('it') === 0
+        ? 'it-IT'
+        : 'en-US';
     return new Promise(resolve => {
       axios
         .post(

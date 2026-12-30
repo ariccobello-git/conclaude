@@ -1,7 +1,8 @@
 import React from 'react';
-import {StyleProp, StyleSheet, TextStyle} from 'react-native';
+import {Platform, StyleProp, StyleSheet, TextStyle} from 'react-native';
 import Spinner from 'react-native-loading-spinner-overlay';
 import {Wander} from 'react-native-animated-spinkit';
+import TvLoading from '../tv/TvLoading';
 import {getSettings} from '../store/settingStore';
 import {
   DEFAULT_THEME_PRIMARY_COLOR,
@@ -12,6 +13,7 @@ type Props = {
   loading: boolean;
   cancelable?: boolean;
   text?: string;
+  game?: any;
   textStyle?: StyleProp<TextStyle>;
   closeCb?: () => void;
   onChange?: (value: any) => void;
@@ -21,6 +23,7 @@ const Loading: React.FC<Props> = ({
   loading,
   cancelable = false,
   text = '',
+  game,
   textStyle,
   closeCb,
 }) => {
@@ -29,6 +32,24 @@ const Loading: React.FC<Props> = ({
     settings.theme_primary_color,
     DEFAULT_THEME_PRIMARY_COLOR,
   );
+
+  if (Platform.isTV) {
+    return (
+      <Spinner
+        // A fixed key: otherwise every new message rebuilds the screen.
+        spinnerKey="tv"
+        visible={loading}
+        cancelable={cancelable}
+        animation={'fade'}
+        closeCb={closeCb}>
+        <TvLoading
+          game={game}
+          text={text}
+          lang={settings.preferred_game_language || 'it-IT'}
+        />
+      </Spinner>
+    );
+  }
 
   return (
     <Spinner

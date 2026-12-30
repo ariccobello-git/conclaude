@@ -24,6 +24,7 @@ import {
   IconButton,
   useTheme,
 } from 'react-native-paper';
+import TvGame from '../tv/TvGame';
 import Spinner from '../components/Spinner';
 import XcloudApi from '../xCloud';
 import { useDispatch, useSelector } from 'react-redux';
@@ -237,7 +238,7 @@ function TitleDetail({ navigation, route }) {
 
   React.useEffect(() => {
     navigation.setOptions({
-      headerShown: !showStoreModal,
+      headerShown: !showStoreModal && !Platform.isTV,
     });
   }, [showStoreModal, navigation]);
 
@@ -267,7 +268,11 @@ function TitleDetail({ navigation, route }) {
   }, [storeCanGoBack]);
 
   useGamepadNavigation({
-    enabled: isScreenFocused && !showUsbWarnModal && !!titleItem,
+    enabled:
+      isScreenFocused &&
+      !showUsbWarnModal &&
+      !!titleItem &&
+      (!Platform.isTV || showStoreModal),
     onLeft: () => {
       if (showStoreModal) {
         storeWebViewRef.current?.injectJavaScript(
@@ -915,6 +920,27 @@ function TitleDetail({ navigation, route }) {
       </View>
     );
   };
+
+  if (Platform.isTV && titleItem) {
+    return (
+      <View style={styles.container}>
+        <TvGame
+          active={isScreenFocused && !showUsbWarnModal && !showStoreModal}
+          game={titleItem}
+          lang={settings.preferred_game_language || 'it-IT'}
+          starred={isStar}
+          notOwned={isNotOwned && !isFreeWithAds}
+          quotaOver={isPaidQuotaExhausted}
+          onPlay={handleStartGame}
+          onStar={handleToggleStar}
+          onBuy={handleBuyGame}
+          onBack={() => navigation.goBack()}
+        />
+        {renderUsbWarningModal()}
+        {renderStoreModal()}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>

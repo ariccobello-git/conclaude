@@ -3,6 +3,7 @@ import {
   RTCSessionDescription,
   RTCIceCandidate,
 } from 'react-native-webrtc';
+import {Platform} from 'react-native';
 import * as sdpTransform from 'sdp-transform';
 
 import InputChannel from './Channel/Input';
@@ -107,6 +108,7 @@ class webRTCClient {
     RightThumbYAxis: 0.0,
   };
   _polling_rate = 62.5;
+  _lastAudioStat: any = null;
   _maxTouchPoints = 0;
   _hasVideoTrack = false;
   _hasAudioTrack = false;
@@ -155,7 +157,14 @@ class webRTCClient {
           });
       }
     }
-    this._webrtcClient = new RTCPeerConnection(this._webrtcConfiguration);
+    this._webrtcClient = new RTCPeerConnection({
+      ...this._webrtcConfiguration,
+      // The default lets up to 200 packets of sound pile up (seconds of
+      // delay). Keep the queue short and catch up quickly after a hiccup.
+      // @ts-ignore private options of react-native-webrtc
+      audioJitterBufferMaxPackets: 15,
+      audioJitterBufferFastAccelerate: true,
+    });
 
     this._openDataChannels();
 
@@ -261,11 +270,33 @@ class webRTCClient {
     });
   }
 
+  // Picture and sound arrive tied together, so a late sound holds the picture
+  // back. Giving the sound its own stream lets each play as soon as it can.
+  untieAudio(sdp: string): string {
+    if (!Platform.isTV || getSettings().fast_response === false) {
+      return sdp;
+    }
+    let inAudio = false;
+    return sdp
+      .split('\n')
+      .map(line => {
+        if (line.startsWith('m=')) {
+          inAudio = line.startsWith('m=audio');
+        }
+        return inAudio
+          ? line
+              .replace(/^(a=msid:)\S+/, '$1conclaude-audio')
+              .replace(/^(a=ssrc:\d+ msid:)\S+/, '$1conclaude-audio')
+          : line;
+      })
+      .join('\n');
+  }
+
   setRemoteOffer(sdpdata: string): Promise<void> {
     return new Promise(resolve => {
       const offerDescription = new RTCSessionDescription({
         type: 'answer',
-        sdp: sdpdata,
+        sdp: this.untieAudio(sdpdata),
       });
       this._webrtcClient?.setRemoteDescription(offerDescription).then(() => {
         resolve();
@@ -522,6 +553,20 @@ class webRTCClient {
     this._gpState = gpState;
   }
 
+  // A press used to wait for three timers in a row; this sends it at once.
+  pushGamepadState(gpState: any) {
+    this._gpState = gpState;
+    const input = this.getChannelProcessor('input');
+    if (!input || this._inputDriver?._isVirtualButtonPressing) {
+      return;
+    }
+    const states = (Array.isArray(gpState) ? gpState : [gpState]).filter(
+      Boolean,
+    );
+    input.queueGamepadStates(states.map((state: any) => ({...state})));
+    input.sendPending();
+  }
+
   getStreamState() {
     return new Promise(resove => {
       const performances: any = {
@@ -545,6 +590,20 @@ class webRTCClient {
             let candidateBytesSent = 0;
 
             stats.forEach((stat: any) => {
+              if (stat.type === 'inbound-rtp' && stat.kind === 'audio') {
+                const last = this._lastAudioStat;
+                const count =
+                  stat.jitterBufferEmittedCount -
+                  (last?.jitterBufferEmittedCount || 0);
+                if (last && count > 0) {
+                  performances.audio = `${Math.round(
+                    ((stat.jitterBufferDelay - last.jitterBufferDelay) /
+                      count) *
+                      1000,
+                  )}ms`;
+                }
+                this._lastAudioStat = stat;
+              }
               if (stat.type === 'inbound-rtp') {
                 if (typeof stat.bytesReceived === 'number') {
                   totalInboundBytes += stat.bytesReceived;
@@ -626,10 +685,10 @@ class webRTCClient {
                           (totalDecodeTimeDiff / framesDecodedDiff) * 1000;
 
                         // Fix decode time is incorrect in android
-                        if (currentDecodeTime > 20) {
+                        if (!Platform.isTV && currentDecodeTime > 20) {
                           currentDecodeTime -= 20;
                         }
-                        if (currentDecodeTime > 17) {
+                        if (!Platform.isTV && currentDecodeTime > 17) {
                           currentDecodeTime -= 15;
                         }
 
