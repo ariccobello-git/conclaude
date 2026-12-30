@@ -705,20 +705,22 @@ class webRTCClient {
                   globalThis._lastStat = stat;
                 }
               } else if (
-                (stat.type === 'candidate-pair' &&
-                  stat.state === 'succeeded') ||
+                stat.type === 'candidate-pair' ||
                 stat.type === 'transport'
               ) {
+                // The pair in use is the one carrying the data, whatever state
+                // name the engine gives it.
+                const trip =
+                  stat.currentRoundTripTime ??
+                  (stat.responsesReceived > 0
+                    ? stat.totalRoundTripTime / stat.responsesReceived
+                    : undefined);
                 if (
                   stat.type === 'candidate-pair' &&
-                  stat.state === 'succeeded'
+                  trip > 0 &&
+                  (stat.bytesReceived || 0) >= candidateBytesReceived
                 ) {
-                  // Round Trip Time
-                  const roundTripTime =
-                    typeof stat.currentRoundTripTime !== 'undefined'
-                      ? stat.currentRoundTripTime * 1000
-                      : '???';
-                  performances.rtt = `${roundTripTime}ms`;
+                  performances.rtt = `${Math.round(trip * 1000)}ms`;
                 }
 
                 if (

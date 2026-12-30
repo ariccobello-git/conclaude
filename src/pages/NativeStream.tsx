@@ -56,7 +56,8 @@ import {
   frameGenQualityKey,
   frameGenQualityKeys,
 } from '../common/frameGenQuality';
-import PerfPanel from '../components/PerfPanel';
+import LivePerfPanel from '../components/LivePerfPanel';
+import {createLiveValue} from '../utils/liveValue';
 import {sampleFrameGeneration, FrameSample} from '../common/frameGenStats';
 import RecordingIndicator from '../components/RecordingIndicator';
 import gameRecorder from '../utils/gameRecorder';
@@ -336,7 +337,9 @@ export function NativeStreamScreenBase({
   const [connectState, setConnectState] = React.useState('');
   const [audioHapticsConnectEpoch, setAudioHapticsConnectEpoch] =
     React.useState(0);
-  const [performance, setPerformance] = React.useState<any>({});
+  // Kept out of this screen's state: redrawing all of it every second held the
+  // controls back.
+  const livePerformance = React.useRef(createLiveValue<any>({})).current;
   const [showPerformance, setShowPerformance] = React.useState(false);
   const [messageSending, setMessageSending] = React.useState(false);
   const [showGamepadEditor, setShowGamepadEditor] = React.useState(false);
@@ -3484,7 +3487,7 @@ export function NativeStreamScreenBase({
             res.playtimeFormatted = playtimeFormatted;
           }
           if (showPerformance) {
-            setPerformance(await mergeVideoStats(res));
+            livePerformance.set(await mergeVideoStats(res));
           }
           if (res && isReportEnabled) {
             sessionStatsTracker.recordSample({
@@ -4742,8 +4745,8 @@ export function NativeStreamScreenBase({
   const renderPerformancePanel = () => {
     if (!portraitMode && showPerformance && !isInPictureInPicture) {
       return (
-        <PerfPanel
-          performance={performance}
+        <LivePerfPanel
+          source={livePerformance}
           streamType={route.params?.streamType}
           onClose={() => setShowPerformance(false)}
         />

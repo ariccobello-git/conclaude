@@ -117,6 +117,7 @@ class Dpad {
 }
 
 public class MainActivity extends ReactActivity implements UsbDriverService.UsbDriverStateListener, InputManager.InputDeviceListener {
+  private LowLatency lowLatency;
 
   public static MainActivity instance;
   private boolean autoPipEnabled = false;
@@ -945,6 +946,7 @@ public class MainActivity extends ReactActivity implements UsbDriverService.UsbD
     super.onCreate(null);
 
     instance = this;
+    lowLatency = new LowLatency(this);
 
     controllerHandler = new ControllerHandler(this);
 
@@ -1000,6 +1002,7 @@ public class MainActivity extends ReactActivity implements UsbDriverService.UsbD
   @Override
   protected void onResume() {
     super.onResume();
+    lowLatency.start();
 
     if (inputManager != null) {
       inputManager.registerInputDeviceListener(this, null);
@@ -1036,6 +1039,7 @@ public class MainActivity extends ReactActivity implements UsbDriverService.UsbD
 
   @Override
   protected void onPause() {
+    lowLatency.stop();
     if (inputManager != null) {
       inputManager.unregisterInputDeviceListener(this);
     }

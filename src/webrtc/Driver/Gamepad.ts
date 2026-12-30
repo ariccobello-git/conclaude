@@ -1,6 +1,8 @@
 import webRTCClient from '..';
 import Driver from './Driver';
 
+const IDLE_REPEAT_MS = 100;
+
 export default class GamepadDriver implements Driver {
   _application: webRTCClient | null = null;
 
@@ -32,6 +34,8 @@ export default class GamepadDriver implements Driver {
   _isVirtualButtonPressing = false;
 
   _timer: any = null;
+  _lastSnapshot = '';
+  _lastSentAt = 0;
 
   setApplication(application: webRTCClient) {
     this._application = application;
@@ -102,10 +106,20 @@ export default class GamepadDriver implements Driver {
       : [];
 
     if (!this._isVirtualButtonPressing) {
-      const clonedStates = gpStates.map(state => ({...state}));
-      this._application
-        ?.getChannelProcessor('input')
-        .queueGamepadStates(clonedStates);
+      // Changes go out at once; an untouched pad only needs a reminder now and
+      // then, which leaves the processor free for the game.
+      const now = Date.now();
+      const snapshot = JSON.stringify(gpStates);
+      if (
+        snapshot !== this._lastSnapshot ||
+        now - this._lastSentAt >= IDLE_REPEAT_MS
+      ) {
+        this._lastSnapshot = snapshot;
+        this._lastSentAt = now;
+        this._application
+          ?.getChannelProcessor('input')
+          .queueGamepadStates(gpStates.map(state => ({...state})));
+      }
     }
 
     // requestAnimationFrame(() => { this.run() })

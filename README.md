@@ -12,6 +12,7 @@ Modifiche (30 dicembre 2026):
 - nuova interfaccia per TV in `src/tv` (home a file di copertine, catalogo, ricerca, scheda gioco, accesso dal telefono, impostazioni, attesa) e testi italiani;
 - caratteri Bricolage Grotesque e Figtree (licenza OFL, vedi `licenses`);
 - comandi inviati subito, coda audio corta, audio e video separati, decodifica a basso ritardo;
+- Wi-Fi a bassa latenza e richiesta della modalità gioco alla TV; statistiche che non rallentano più i comandi;
 - solo 32 bit (Xiaomi TV Stick 4K), dati di velocità mostrati in gioco, italiano come lingua dei giochi.
 
 Compilazione: `yarn install`, poi `cd android && ./gradlew assembleProdRelease` (JDK 17, NDK 23.1.7779620, Rust con `armv7-linux-androideabi`).
