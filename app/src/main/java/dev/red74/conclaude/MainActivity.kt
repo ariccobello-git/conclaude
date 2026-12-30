@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WebView.setWebContentsDebuggingEnabled(false)
+        WebEngine.prewarm(this)
         setContent {
             var playing by rememberSaveable { mutableStateOf<String?>(null) }
             var askExit by rememberSaveable { mutableStateOf(false) }

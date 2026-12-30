@@ -48,3 +48,11 @@ class ServicesTest {
         assertEquals("1:00:00", Services.formatElapsed(3600))
     }
 }
+
+class WebEngineTest {
+    @Test fun recognisesOldEngines() {
+        assertTrue(WebEngine.isOld("103.0.5060.129"))
+        assertTrue(WebEngine.isOld("?"))
+        assertFalse(WebEngine.isOld("131.0.6778.200"))
+    }
+}

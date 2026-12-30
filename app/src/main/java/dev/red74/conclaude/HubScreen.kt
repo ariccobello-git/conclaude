@@ -1,12 +1,8 @@
 package dev.red74.conclaude
 
-import android.provider.Settings
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,14 +32,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Glow
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
@@ -80,6 +74,8 @@ fun HubScreen(
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.sign_out_all), onClick = onSignOutAll)
+                Spacer(Modifier.width(24.dp))
+                WebViewStatus()
                 Spacer(Modifier.weight(1f))
                 Text("v0.1.0 · ${BuildConfig.BUILD_LABEL}", color = Palette.Fog, fontSize = 12.sp)
             }
@@ -110,7 +106,7 @@ private fun ServiceCard(service: CloudService, modifier: Modifier, onClick: () -
         onClick = onClick,
         modifier = modifier.width(196.dp).height(240.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Palette.Cloud.copy(alpha = 0.07f),
             focusedContainerColor = Palette.Cloud.copy(alpha = 0.16f),
@@ -119,7 +115,6 @@ private fun ServiceCard(service: CloudService, modifier: Modifier, onClick: () -
             border = Border(BorderStroke(1.dp, Palette.Cloud.copy(alpha = 0.14f))),
             focusedBorder = Border(BorderStroke(3.dp, Palette.Cloud)),
         ),
-        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(elevationColor = tint.copy(alpha = 0.6f), elevation = 24.dp)),
     ) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Box(
@@ -172,30 +167,40 @@ private fun ExitDialog(onAnswer: (Boolean) -> Unit) {
     }
 }
 
-/** Slow coloured glows behind the hub, tinted by the focused service, as on the Xbox dashboard. */
+/**
+ * Coloured glows behind the hub, tinted by the focused service, as on the Xbox dashboard.
+ * Drawn once and cached: nothing is redrawn while the remote moves, only a short colour fade when the
+ * focused service changes, so the weak GPU of the TV stick has no work at rest.
+ */
 @Composable
 private fun Aura(accent: Color) {
-    val context = LocalContext.current
-    val still = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-    val t = if (still) 0.5f else {
-        val transition = rememberInfiniteTransition(label = "aura")
-        transition.animateFloat(
-            initialValue = 0f, targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Reverse),
-            label = "drift",
-        ).value
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        fun glow(color: Color, cx: Float, cy: Float, r: Float) = drawCircle(
-            Brush.radialGradient(listOf(color, Color.Transparent), center = Offset(cx, cy), radius = r),
-            radius = r, center = Offset(cx, cy),
-        )
-        val w = size.width
-        val h = size.height
-        glow(accent.copy(alpha = 0.32f), w * (0.1f + 0.06f * t), h * (0.85f - 0.05f * t), w * 0.45f)
-        glow(Palette.Sky.copy(alpha = 0.22f), w * (0.85f - 0.05f * t), h * (0.1f + 0.06f * t), w * 0.42f)
-        glow(Palette.Bolt.copy(alpha = 0.10f), w * (0.55f + 0.04f * t), h * 0.95f, w * 0.35f)
-    }
+    val tint by animateColorAsState(accent, animationSpec = tween(350), label = "aura")
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            val w = size.width
+            val h = size.height
+            fun glow(color: Color, cx: Float, cy: Float, r: Float) =
+                Brush.radialGradient(listOf(color, Color.Transparent), center = Offset(cx, cy), radius = r)
+            val sky = glow(Palette.Sky.copy(alpha = 0.22f), w * 0.85f, h * 0.1f, w * 0.42f)
+            val bolt = glow(Palette.Bolt.copy(alpha = 0.10f), w * 0.55f, h * 0.95f, w * 0.35f)
+            val main = glow(tint.copy(alpha = 0.32f), w * 0.12f, h * 0.85f, w * 0.45f)
+            onDrawBehind {
+                drawRect(sky)
+                drawRect(bolt)
+                drawRect(main)
+            }
+        },
+    )
+}
+
+/** The TV's web engine decides how smooth the services run: an old one is the first thing to update. */
+@Composable
+private fun WebViewStatus() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val info = remember { WebEngine.status(context) }
+    Text(
+        stringResource(if (info.old) R.string.webview_old else R.string.webview_ok, info.version),
+        color = if (info.old) Palette.Bolt else Palette.Fog,
+        fontSize = 14.sp,
+    )
 }

@@ -19,4 +19,6 @@
     <string name="blocked_page">Pagina esterna bloccata per sicurezza: %1$s</string>
     <string name="load_error">Il servizio non risponde. Controlla la rete e scegli Ricarica la pagina.</string>
     <string name="hint_menu">Premi Indietro sul telecomando per il menu</string>
+    <string name="webview_ok">Motore web %1$s</string>
+    <string name="webview_old">Motore web %1$s vecchio: aggiorna “Android System WebView” dal Play Store per giocare più fluido</string>
 </resources>

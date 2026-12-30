@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,7 +66,7 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var desktop by remember { mutableStateOf(desktopMode(context, service.id)) }
-    var seconds by remember { mutableLongStateOf(0L) }
+    val startedAt = remember { android.os.SystemClock.elapsedRealtime() }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
     val blocked = stringResource(R.string.blocked_page)
@@ -98,12 +97,10 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
 
     LaunchedEffect(Unit) {
         Toast.makeText(context, R.string.hint_menu, Toast.LENGTH_LONG).show()
-        while (true) {
-            delay(1000)
-            seconds++
-            if (service.freeSessionMinutes > 5 && seconds == (service.freeSessionMinutes - 5) * 60L) {
-                Toast.makeText(context, warning, Toast.LENGTH_LONG).show()
-            }
+        // One wake-up only, five minutes before a free session ends: nothing runs every second during a game.
+        if (service.freeSessionMinutes > 5) {
+            delay((service.freeSessionMinutes - 5) * 60_000L)
+            Toast.makeText(context, warning, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -135,7 +132,7 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
         if (menuOpen) {
             GameMenu(
                 service = service,
-                elapsed = Services.formatElapsed(seconds),
+                elapsed = Services.formatElapsed((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000),
                 desktop = desktop,
                 onResume = { menuOpen = false; webView.requestFocus() },
                 onReload = { menuOpen = false; webView.reload(); webView.requestFocus() },
@@ -198,6 +195,8 @@ private fun createWebView(
     onFullscreen: (View?, WebChromeClient.CustomViewCallback?) -> Unit,
 ): WebView = WebView(context).apply {
     keepScreenOn = true
+    // The game's page keeps top priority. No extra hardware layer: for video it only adds a copy per frame.
+    setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
     isFocusable = true
     isFocusableInTouchMode = true
     // Credentials typed on the services' sign-in pages are never offered to Android's autofill store.
@@ -216,6 +215,8 @@ private fun createWebView(
         safeBrowsingEnabled = true
         loadWithOverviewMode = true
         useWideViewPort = true
+        offscreenPreRaster = false
+        cacheMode = WebSettings.LOAD_DEFAULT
     }
     applyUserAgent(this, desktop)
     // Sign-in pages of NVIDIA and Microsoft need third-party cookies; they stay on the TV stick only.
