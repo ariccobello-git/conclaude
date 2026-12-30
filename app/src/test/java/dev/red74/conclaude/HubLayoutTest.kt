@@ -15,6 +15,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +66,7 @@ class HubLayoutTest {
     @Test fun gamepadAloneDrivesHubAndMenu() {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         press(KeyEvent.KEYCODE_BUTTON_A) // opens Xbox, the second card
-        press(KeyEvent.KEYCODE_BUTTON_B, heldMs = 700) // held: the menu
+        press(KeyEvent.KEYCODE_BACK, InputDevice.SOURCE_KEYBOARD, heldMs = 700) // held: the menu
         button(R.string.menu_resume).assertIsFocused()
         picture("menu")
         listOf(R.string.menu_arrows, R.string.menu_reload, R.string.menu_mode_light, R.string.menu_hub)
@@ -79,6 +82,24 @@ class HubLayoutTest {
         button(R.string.sign_out_all).assertIsDisplayed()
         press(KeyEvent.KEYCODE_BUTTON_B)
         button(R.string.exit_no).assertIsDisplayed()
+    }
+
+    @Test fun gamepadReachesTheServiceUntouched() {
+        val got = mutableListOf<Int>()
+        val session = rule.runOnUiThread { GameSession(rule.activity, Services.byId("xbox")!!) {} }
+        rule.runOnUiThread {
+            val keys = listOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_START)
+            for (k in keys) for (a in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                session.onKey(KeyEvent(0, 0, a, k, 0, 0, 5, 0, 0, InputDevice.SOURCE_GAMEPAD)) { e -> got += e.keyCode; assertEquals(5, e.deviceId); true }
+            }
+            assertEquals(keys.flatMap { listOf(it, it) }, got)
+            assertFalse(session.menuOpen)
+            for (k in listOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT)) {
+                session.onKey(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, k, 0, 0, 5, 0, 0, InputDevice.SOURCE_GAMEPAD)) { true }
+            }
+            assertTrue(session.menuOpen)
+            session.destroy()
+        }
     }
 
     @Test fun signOutAsksFirstAndStaysSafeByDefault() {

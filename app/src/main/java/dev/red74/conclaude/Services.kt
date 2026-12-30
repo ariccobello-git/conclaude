@@ -14,7 +14,10 @@ data class CloudService(
     val freeSessionMinutes: Int,
     /** Top-level pages the in-app player may open: the service itself and its official sign-in pages. */
     val allowedHosts: List<String>,
-)
+) {
+    /** Hosts of the player itself: its pages and games read the gamepad directly. */
+    val playerHosts: List<String> = listOfNotNull(java.net.URI(startUrl).host, "luna.amazon.com".takeIf { id == "luna" })
+}
 
 object Services {
     private val microsoftLogin = listOf("live.com", "microsoft.com", "microsoftonline.com", "xboxlive.com", "msauth.net", "msftauth.net")

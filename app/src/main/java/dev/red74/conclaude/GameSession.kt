@@ -29,7 +29,6 @@ import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import org.json.JSONObject
 
 private const val PREFS = "conclaude"
 
@@ -45,7 +44,7 @@ class GameSession(
     var menuOpen by mutableStateOf(false)
     var failed by mutableStateOf(false)
         private set
-    /** A game is on screen: the gamepad belongs to it. */
+    /** A live game picture is on screen. */
     var streaming by mutableStateOf(false)
         private set
     var pointer by mutableStateOf<Offset?>(null)
@@ -56,6 +55,11 @@ class GameSession(
     private val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var sharp by mutableStateOf(prefs.getBoolean("detail_${service.id}", false))
         private set
+    var steadySound by mutableStateOf(prefs.getBoolean("steady_${service.id}", false))
+        private set
+    var figures by mutableStateOf("")
+        private set
+    private var url = service.startUrl
     val startedAt = SystemClock.elapsedRealtime()
     val lowLatency = LowLatency(activity)
     val webView: WebView = createWebView()
@@ -115,36 +119,45 @@ class GameSession(
 
     // ---- Remote and gamepad ----
 
+    /**
+     * The service's own pages read the gamepad by themselves, in menus and in games: there it always goes straight
+     * to them. Only sign-in pages, the pointer and ConClaude's menu need it turned into the remote's keys.
+     */
+    private val gamepadToPage: Boolean
+        get() = !menuOpen && pointer == null && Uri.parse(url).host in service.playerHosts
+
+    /** In a game, by its live picture or by the page's address. */
+    private val inGame: Boolean get() = streaming || GAME_PATH.containsMatchIn(Uri.parse(url).path.orEmpty())
+
     /** True when the key was used here; false lets it go on to the page (or to the menu when that is open). */
     fun onKey(event: KeyEvent, toPage: (KeyEvent) -> Boolean): Boolean {
         val pad = Controls.fromGamepad(event.source)
-        if (pad && opensMenuInGame(event)) return true
-        if (streaming && !menuOpen && pad) {
-            toPage(event)
-            return true // Never turned into "back" by Android when the page does not take it.
-        }
+        if (pad && opensMenu(event)) return true
+        // What the page leaves unused, Android turns into the remote's key and sends again.
+        if (pad && gamepadToPage && event.keyCode != KeyEvent.KEYCODE_BACK) return toPage(event)
+        if (pad && gamepadToPage && inGame) return true
         val key = if (pad) Controls.remoteKey(event.keyCode) ?: return true else event.keyCode
         val down = event.action == KeyEvent.ACTION_DOWN
         when (key) {
             KeyEvent.KEYCODE_BACK -> onBack(event, down)
             KeyEvent.KEYCODE_MENU -> if (!down) { if (menuOpen) closeMenu() else menuOpen = true }
             else -> {
-                if (!menuOpen && pointer != null && !streaming && movePointer(key, event, down)) return true
+                if (!menuOpen && pointer != null && movePointer(key, event, down)) return true
                 return toPage(if (pad) Controls.asRemote(event, key) else event)
             }
         }
         return true
     }
 
-    /** Start + Select together: the gamepad's way to the menu during a game. */
-    private fun opensMenuInGame(event: KeyEvent): Boolean {
+    /** Start + Select together: the gamepad's way to the menu, from anywhere. */
+    private fun opensMenu(event: KeyEvent): Boolean {
         val bit = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_START -> 1
             KeyEvent.KEYCODE_BUTTON_SELECT -> 2
             else -> return false
         }
         chord = if (event.action == KeyEvent.ACTION_DOWN) chord or bit else chord and bit.inv()
-        if (chord != 3 || menuOpen || !streaming) return false
+        if (chord != 3 || menuOpen) return false
         chord = 0
         menuOpen = true
         return true
@@ -163,7 +176,7 @@ class GameSession(
         if (backHeld) { backHeld = false; return }
         when {
             menuOpen -> closeMenu()
-            streaming -> menuOpen = true
+            inGame -> menuOpen = true
             fullscreenView != null -> leaveFullscreen()
             pointer != null -> pointer = null
             else -> webView.evaluateJavascript("!!(window.__cc&&__cc.back())") { closed ->
@@ -175,9 +188,7 @@ class GameSession(
     /** Sticks and gamepad arrows. False makes Android turn them into arrow keys, also for the on-screen keyboard. */
     fun onMotion(event: MotionEvent, toPage: (MotionEvent) -> Boolean): Boolean {
         if (!Controls.fromGamepad(event.source)) return toPage(event)
-        if (!streaming || menuOpen) return false
-        toPage(event)
-        return true
+        return if (gamepadToPage) toPage(event) else false
     }
 
     private fun movePointer(key: Int, event: KeyEvent, down: Boolean): Boolean {
@@ -217,11 +228,17 @@ class GameSession(
         wheel.recycle()
     }
 
-    /** Tells the page whether a gamepad is connected. */
-    fun announceGamepad() {
-        val id = Controls.gamepadId()?.let(JSONObject::quote) ?: "null"
-        webView.evaluateJavascript("window.__cc&&__cc.pad($id)", null)
+    // ---- Figures and sound ----
+
+    fun readFigures() = webView.evaluateJavascript("window.__cc&&__cc.stats()", null)
+
+    fun toggleSteadySound() {
+        steadySound = !steadySound
+        prefs.edit().putBoolean("steady_${service.id}", steadySound).apply()
+        applySound()
     }
+
+    private fun applySound() = webView.evaluateJavascript("window.__cc&&__cc.sound($steadySound)", null)
 
     // ---- The page ----
 
@@ -254,7 +271,9 @@ class GameSession(
         val origins = service.allowedHosts.flatMap { listOf("https://$it", "https://*.$it") }.toSet()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, "ConClaude", origins) { _, message, _, _, _ ->
-                when (message.data) {
+                val text = message.data.orEmpty()
+                if (text.startsWith("stats:")) figures = text.removePrefix("stats:")
+                when (text) {
                     "stream:1" -> if (!streaming) {
                         streaming = true
                         pointer = null
@@ -312,6 +331,7 @@ class GameSession(
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                this@GameSession.url = url
                 streaming = false
                 failed = false
                 // A redirect to a page outside the service is stopped too, not only links.
@@ -322,7 +342,11 @@ class GameSession(
                 }
             }
 
-            override fun onPageFinished(view: WebView, url: String) = announceGamepad()
+            override fun onPageFinished(view: WebView, url: String) = applySound()
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                this@GameSession.url = url
+            }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) failed = true
@@ -358,6 +382,7 @@ class GameSession(
 
     companion object {
         private const val HOLD_MS = 600L
+        private val GAME_PATH = Regex("/(play|launch|stream)(/|$)")
 
         /** True while the on-screen keyboard is open: then every key and stick belongs to it. */
         fun keyboardOpen(activity: Activity): Boolean =

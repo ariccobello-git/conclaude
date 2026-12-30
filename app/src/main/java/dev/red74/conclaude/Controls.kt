@@ -4,8 +4,8 @@ import android.view.InputDevice
 import android.view.KeyEvent
 
 /**
- * One way to move everywhere: outside a game the gamepad sends the same keys as the remote, so hub, menus and
- * pages react to both alike. In a game the gamepad goes to the game untouched.
+ * In the hub, in ConClaude's menu and on sign-in pages the gamepad sends the same keys as the remote, so both do
+ * the same things. The services' own pages and games get the gamepad untouched.
  */
 object Controls {
     fun fromGamepad(source: Int): Boolean =
@@ -28,12 +28,6 @@ object Controls {
     /** The same key press as if it came from the remote: the web engine would keep a gamepad's key for games. */
     fun asRemote(event: KeyEvent, key: Int) =
         KeyEvent(event.downTime, event.eventTime, event.action, key, event.repeatCount, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD)
-
-    /** The connected gamepad's name in the form browsers give it, or null when there is none. */
-    fun gamepadId(): String? = InputDevice.getDeviceIds().asSequence()
-        .mapNotNull { InputDevice.getDevice(it) }
-        .firstOrNull { !it.isVirtual && it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
-        ?.let { String.format(java.util.Locale.ROOT, "%s (STANDARD GAMEPAD Vendor: %04x Product: %04x)", it.name, it.vendorId, it.productId) }
 
     /** Pointer step in dp: small at first for precision, faster while the key is held. */
     fun pointerStep(repeat: Int): Int = (10 + repeat * 4).coerceAtMost(48)

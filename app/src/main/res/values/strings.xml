@@ -25,8 +25,10 @@
     <string name="menu_mode_sharp">Qualità: nitida, più lenta</string>
     <string name="menu_arrows">Muoviti con: frecce</string>
     <string name="menu_pointer">Muoviti con: puntatore</string>
-    <string name="menu_help">Telecomando e gamepad sono uguali: frecce per muoverti, OK o A per scegliere, Indietro o B per tornare.</string>
-    <string name="hint_menu">Tieni premuto Indietro o B per il menu</string>
+    <string name="menu_help">Questo menu: tieni premuto Indietro sul telecomando, oppure Start + Select sul gamepad.</string>
+    <string name="hint_menu">Menu: tieni premuto Indietro, oppure Start + Select sul gamepad</string>
     <string name="hint_game">Menu durante il gioco: Indietro sul telecomando, oppure Start + Select</string>
     <string name="engine_stopped">Il servizio si è interrotto. Aprilo di nuovo: i tuoi accessi sono salvi.</string>
+    <string name="menu_sound_normal">Suono: normale</string>
+    <string name="menu_sound_steady">Suono: più stabile</string>
 </resources>

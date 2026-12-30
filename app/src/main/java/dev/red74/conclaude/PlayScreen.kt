@@ -131,6 +131,12 @@ private fun GameMenu(session: GameSession, onLeave: () -> Unit) {
                     onClick = session::togglePointer,
                 )
             }
+            if (session.streaming || session.figures.isNotEmpty()) {
+                PillButton(
+                    stringResource(if (session.steadySound) R.string.menu_sound_steady else R.string.menu_sound_normal),
+                    onClick = session::toggleSteadySound,
+                )
+            }
             PillButton(stringResource(R.string.menu_reload), onClick = session::reload)
             PillButton(stringResource(if (session.sharp) R.string.menu_mode_sharp else R.string.menu_mode_light), onClick = session::toggleSharp)
             PillButton(stringResource(R.string.menu_hub), onClick = onLeave)
@@ -147,6 +153,10 @@ private fun ConnectionInfo(session: GameSession) {
     val response by produceState<Long?>(null) {
         value = withContext(Dispatchers.IO) { Uri.parse(session.service.startUrl).host?.let(LowLatency::responseTime) }
     }
+    LaunchedEffect(session) {
+        while (true) { session.readFigures(); delay(2000) }
+    }
     wifi?.let { Text(it, color = Palette.Mist, fontSize = 14.sp) }
     Text(stringResource(R.string.response_time, response?.toString() ?: "…"), color = Palette.Mist, fontSize = 14.sp)
+    if (session.figures.isNotEmpty()) Text(session.figures, color = Palette.Mist, fontSize = 14.sp)
 }

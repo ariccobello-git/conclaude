@@ -1,9 +1,8 @@
 # ConClaude
 
 Hub di cloud gaming per Android TV (Xiaomi TV Stick): apre i player web ufficiali di GeForce NOW,
-Xbox Cloud Gaming, Boosteroid e Amazon Luna a tutto schermo dentro l'app, con un menu comune. Telecomando e gamepad fanno le stesse cose:
-frecce per muoversi, OK/A per scegliere, Indietro/B per tornare, Indietro/B tenuto premuto per il menu.
-In gioco il menu si apre con Indietro del telecomando o con Start + Select.
+Xbox Cloud Gaming, Boosteroid e Amazon Luna a tutto schermo dentro l'app, con un menu comune: Indietro tenuto premuto sul telecomando, oppure Start + Select sul gamepad.
+Nelle pagine e nei giochi il gamepad va direttamente al servizio.
 
 Built by Red-74.
 
