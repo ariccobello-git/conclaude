@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ConClaude</string>
+    <string name="hub_title">Dove vuoi giocare?</string>
+    <string name="hub_subtitle">Versione di test: apri un servizio e controlla che il gioco parta qui dentro, con il gamepad.</string>
+    <string name="sign_out_all">Esci da tutti i servizi</string>
+    <string name="signed_out">Sessioni cancellate da questa chiavetta</string>
+    <string name="exit_title">Vuoi chiudere ConClaude?</string>
+    <string name="exit_yes">Chiudi</string>
+    <string name="exit_no">Resta</string>
+    <string name="menu_title">Menu</string>
+    <string name="menu_resume">Continua a giocare</string>
+    <string name="menu_reload">Ricarica la pagina</string>
+    <string name="menu_mode_tv">Modalità: TV</string>
+    <string name="menu_mode_desktop">Modalità: computer</string>
+    <string name="menu_hub">Torna all’hub</string>
+    <string name="session_time">In gioco da %1$s</string>
+    <string name="free_hour_warning">Mancano 5 minuti alla fine della sessione gratuita: salva la partita.</string>
+    <string name="blocked_page">Pagina esterna bloccata per sicurezza: %1$s</string>
+    <string name="load_error">Il servizio non risponde. Controlla la rete e scegli Ricarica la pagina.</string>
+    <string name="hint_menu">Premi Indietro sul telecomando per il menu</string>
+</resources>
