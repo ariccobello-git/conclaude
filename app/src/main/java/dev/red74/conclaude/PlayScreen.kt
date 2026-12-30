@@ -112,7 +112,7 @@ fun PlayScreen(session: GameSession, onLeave: () -> Unit) {
 @Composable
 private fun GameMenu(session: GameSession, onLeave: () -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { first.requestVisibly() }
     val elapsed = remember { Services.formatElapsed((SystemClock.elapsedRealtime() - session.startedAt) / 1000) }
     Box(Modifier.fillMaxSize().background(Palette.Night.copy(alpha = 0.55f))) {
         Column(

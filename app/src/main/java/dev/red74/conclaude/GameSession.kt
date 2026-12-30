@@ -298,7 +298,7 @@ class GameSession(
         isFocusableInTouchMode = true
         // Credentials typed on the services' sign-in pages are never offered to Android's autofill store.
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        setBackgroundColor(0xFF121836.toInt())
+        setBackgroundColor(0xFF0E1430.toInt())
         settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

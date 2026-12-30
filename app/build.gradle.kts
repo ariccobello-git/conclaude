@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = appCode
-        versionName = "0.2.2"
+        versionName = "0.3.0"
         buildConfigField("String", "BUILD_LABEL", "\"$appVersion\"")
     }
 
@@ -87,6 +87,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.tv.material)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.compose.bom))

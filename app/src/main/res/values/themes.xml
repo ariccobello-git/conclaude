@@ -5,5 +5,5 @@
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>
-    <color name="night">#FF121836</color>
+    <color name="night">#FF0E1430</color>
 </resources>

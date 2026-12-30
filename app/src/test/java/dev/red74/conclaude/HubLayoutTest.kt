@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -24,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 /** Draws the real hub at the size of an Android TV screen (960 x 540 dp, 1080p) and checks nothing is squashed. */
@@ -33,8 +35,9 @@ import java.io.File
 class HubLayoutTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun picture(name: String) = rule.runOnIdle {
-        val v = rule.activity.window.decorView
+    private fun picture(name: String) = rule.runOnIdle { save(name, rule.activity.window.decorView) }
+
+    private fun save(name: String, v: View) {
         val bitmap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bitmap))
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -43,13 +46,16 @@ class HubLayoutTest {
     private fun button(label: Int) = rule.onNode(hasText(rule.activity.getString(label)) and hasClickAction())
 
     @Test fun everythingFitsOnTheTv() {
+        picture("hub-start")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
         picture("hub")
         button(R.string.sign_out_all).assertIsDisplayed().assertHeightIsAtLeast(44.dp)
         rule.onNodeWithText(BuildConfig.BUILD_LABEL).assertIsDisplayed()
-        Services.all.forEach { rule.onNodeWithText(it.name).assertIsDisplayed().assertHeightIsAtLeast(216.dp) }
+        Services.all.forEach { rule.onNode(hasText(it.name) and hasClickAction()).assertIsDisplayed().assertHeightIsAtLeast(130.dp) }
     }
 
     private fun press(key: Int, source: Int = InputDevice.SOURCE_GAMEPAD, heldMs: Long = 0) {
+        rule.waitForIdle()
         rule.runOnUiThread { sendPress(key, source, heldMs) }
         rule.waitForIdle()
     }
@@ -66,7 +72,7 @@ class HubLayoutTest {
     @Test fun gamepadAloneDrivesHubAndMenu() {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         press(KeyEvent.KEYCODE_BUTTON_A) // Xbox, the second card: its player is missing here
-        button(R.string.install_ok).assertIsFocused()
+        button(R.string.install_close).assertIsFocused()
         button(R.string.install_browser).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         press(KeyEvent.KEYCODE_BACK, InputDevice.SOURCE_KEYBOARD, heldMs = 700) // held: the menu
@@ -85,6 +91,20 @@ class HubLayoutTest {
         button(R.string.sign_out_all).assertIsDisplayed()
         press(KeyEvent.KEYCODE_BUTTON_B)
         button(R.string.exit_no).assertIsDisplayed()
+    }
+
+    @Test fun missingStorePlayerOffersStoreAndPhone() {
+        press(KeyEvent.KEYCODE_BUTTON_A) // GeForce NOW, the first tile
+        button(R.string.install_store).assertIsFocused().assertHeightIsAtLeast(44.dp)
+        rule.onNodeWithText(rule.activity.getString(R.string.install_phone)).assertIsDisplayed()
+        rule.runOnIdle { save("install", ShadowDialog.getLatestDialog().window!!.decorView) }
+    }
+
+    @Test fun onlyServicesWithAPlayerAreInstallable() {
+        assertEquals("https://play.google.com/store/apps/details?id=com.nvidia.geforcenow", Services.byId("gfn")!!.player.storePage)
+        assertEquals(3, Services.byId("boosteroid")!!.player.storeIntents().size)
+        assertTrue(Services.byId("luna")!!.player.browserOnly)
+        assertFalse(Services.byId("xbox")!!.player.browserOnly)
     }
 
     @Test fun findsOnlyTheRealPlayers() {

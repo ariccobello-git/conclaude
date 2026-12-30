@@ -20,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.tv.material3.LocalTextStyle
 
 class MainActivity : ComponentActivity() {
     /** The last opened service: on screen when [playing], otherwise asleep and ready to come back. */
@@ -30,12 +32,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WebView.setWebContentsDebuggingEnabled(false)
-        WebEngine.prewarm(this)
         setContent {
             // Fixed text size: the screens are drawn for a TV, and a larger system font would push texts off them.
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale = 1f),
+                LocalTextStyle provides TextStyle(fontFamily = TextFont),
+            ) {
                 var askExit by rememberSaveable { mutableStateOf(false) }
                 val current = session
                 if (playing && current != null) {

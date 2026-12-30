@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ConClaude</string>
-    <string name="hub_title">Dove vuoi giocare?</string>
-    <string name="hub_subtitle">Scegli un servizio: si apre il suo lettore veloce.</string>
     <string name="sign_out_all">Esci da tutti i servizi</string>
     <string name="signed_out">Sessioni cancellate da questa chiavetta</string>
     <string name="exit_title">Vuoi chiudere ConClaude?</string>
@@ -31,14 +29,26 @@
     <string name="engine_stopped">Il servizio si è interrotto. Aprilo di nuovo: i tuoi accessi sono salvi.</string>
     <string name="menu_sound_normal">Suono: normale</string>
     <string name="menu_sound_steady">Suono: più stabile</string>
-    <string name="player_ready">Pronto</string>
-    <string name="player_missing">Da installare</string>
-    <string name="install_title">Installa il lettore di %1$s</string>
-    <string name="install_store">Gioca senza browser: è molto più leggero per la chiavetta. Dopo l’installazione torna qui.</string>
-    <string name="install_downloader">Gioca senza browser. Apri Downloader e scrivi:\n%1$s</string>
-    <string name="install_go">Installa</string>
-    <string name="install_ok">Ho capito</string>
+    <string name="hub_services">Dove vuoi giocare</string>
+    <string name="status_ready">Pronto: premi A per aprirlo</string>
+    <string name="status_missing">Manca il suo lettore: premi A per installarlo</string>
+    <string name="status_update">C’è una versione nuova del lettore: premi A</string>
+    <string name="status_browser">Nessun lettore per questa TV: si apre nel browser, più lento</string>
+    <string name="tile_ready">Pronto</string>
+    <string name="tile_missing">Da installare</string>
+    <string name="tile_update">Da aggiornare</string>
+    <string name="tile_browser">Browser</string>
+    <string name="install_title">Installa %1$s</string>
+    <string name="install_here">Sulla TV: apri il Play Store con il tasto qui sotto e scegli Installa.</string>
+    <string name="install_phone">Dal telefono: inquadra il codice, entra con lo stesso account Google della TV e scegli di installare sulla chiavetta.</string>
+    <string name="install_failed">Il Play Store non si è aperto. Usa il telefono, oppure cerca “%1$s” nel Play Store dalla schermata Home della TV.</string>
+    <string name="install_downloader">Apri l’app Downloader e scrivi questo indirizzo:</string>
+    <string name="install_update">Installalo sopra quello che hai: l’accesso resta salvato.</string>
+    <string name="install_store">Apri il Play Store</string>
     <string name="install_browser">Usa il browser (lento)</string>
+    <string name="install_anyway">Gioca con quello che ho</string>
+    <string name="install_close">Chiudi</string>
     <string name="install_opening">Apro il Play Store…</string>
-    <string name="install_by_hand">Il Play Store non si è aperto da qui. Dalla schermata Home della TV apri Play Store, cerca “%1$s” e installa l’app. Poi torna in ConClaude: la scheda diventa “Pronto”.</string>
+    <string name="hint_open">Apri</string>
+    <string name="hint_exit">Esci</string>
 </resources>

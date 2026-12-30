@@ -6,7 +6,6 @@ import java.util.Locale
 data class CloudService(
     val id: String,
     val name: String,
-    val mono: String,
     val color: Long,
     val startUrl: String,
     val note: String,
@@ -26,39 +25,40 @@ object Services {
 
     val all = listOf(
         CloudService(
-            id = "gfn", name = "GeForce NOW", mono = "GN", color = 0xFF76B900,
+            id = "gfn", name = "GeForce NOW", color = 0xFF76B900,
             startUrl = "https://play.geforcenow.com/",
-            note = "Gratis: sessioni da 1 ora con pubblicità",
+            note = "I giochi che hai già su Steam, Epic e altri negozi. Gratis in sessioni da un’ora con pubblicità.",
             freeSessionMinutes = 60,
             allowedHosts = listOf("geforcenow.com", "nvidia.com", "nvgs.nvidia.cn") + socialLogin + microsoftLogin,
             player = NativePlayer("com.nvidia.", "geforce now", "market://details?id=com.nvidia.geforcenow", searchName = "GeForce NOW"),
         ),
         CloudService(
-            id = "xbox", name = "Xbox Cloud Gaming", mono = "XC", color = 0xFF9BE27A,
+            id = "xbox", name = "Xbox Cloud Gaming", color = 0xFF9BE27A,
             startUrl = "https://play.xbox.com/",
-            note = "Game Pass Ultimate e giochi free-to-play",
+            note = "I giochi di Game Pass e quelli gratuiti, con il tuo account Microsoft.",
             freeSessionMinutes = 0,
             allowedHosts = listOf("xbox.com") + microsoftLogin,
             player = NativePlayer(
                 "dev.red74.conclaude.xbox", "xbox", storeUri = null,
-                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test2/xbox.apk",
+                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test3/xbox.apk",
+                currentVersion = 5,
             ),
         ),
         CloudService(
-            id = "boosteroid", name = "Boosteroid", mono = "BO", color = 0xFF6FA8FF,
+            id = "boosteroid", name = "Boosteroid", color = 0xFF6FA8FF,
             startUrl = "https://cloud.boosteroid.com/",
-            note = "Con abbonamento",
+            note = "I giochi che hai già su Steam ed Epic. Serve un abbonamento.",
             freeSessionMinutes = 0,
             allowedHosts = listOf("boosteroid.com") + socialLogin,
             player = NativePlayer("com.boosteroid", "boosteroid", "market://details?id=com.boosteroidtv.streaming", searchName = "Boosteroid"),
         ),
         CloudService(
-            id = "luna", name = "Amazon Luna", mono = "AL", color = 0xFFC9A3FF,
+            id = "luna", name = "Amazon Luna", color = 0xFFC9A3FF,
             startUrl = "https://luna.amazon.it/",
-            note = "Incluso con Prime",
+            note = "Una scelta di giochi inclusa con Amazon Prime.",
             freeSessionMinutes = 0,
             allowedHosts = listOf("luna.amazon.it", "luna.amazon.com", "amazon.it", "amazon.com", "amazon.eu", "media-amazon.com"),
-            player = NativePlayer("com.amazon.", "luna", "market://search?q=Amazon%20Luna&c=apps", searchName = "Amazon Luna"),
+            player = NativePlayer("com.amazon.", "luna", storeUri = null),
         ),
     )
 

@@ -1,9 +1,9 @@
 # ConClaude
 
 Hub di cloud gaming per Android TV (Xiaomi TV Stick). Apre il lettore TV di ogni servizio, che usa il
-decodificatore video della chiavetta senza passare da un browser: le app di GeForce NOW, Boosteroid e Amazon Luna,
+decodificatore video della chiavetta senza passare da un browser: le app di GeForce NOW e Boosteroid,
 e per Xbox il lettore del ramo `xbox-player` (XStreaming modificato, AGPL-3.0).
-Se un lettore manca, l'hub aiuta a installarlo; il browser interno resta come riserva, più lenta.
+Se un lettore manca, l'hub aiuta a installarlo; anche dal telefono con un codice QR; il browser interno resta come riserva, più lenta (e per Amazon Luna, che non ha un'app per questa TV).
 
 Built by Red-74.
 
