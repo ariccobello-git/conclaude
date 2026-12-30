@@ -56,3 +56,25 @@ class WebEngineTest {
         assertFalse(WebEngine.isOld("131.0.6778.200"))
     }
 }
+
+class LowLatencyTest {
+    @Test fun xboxStartsWithTheLightStream() {
+        assertFalse(Services.byId("xbox")!!.desktopByDefault)
+        val tv = "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36"
+        assertEquals(
+            "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
+            Services.lightUserAgent(tv),
+        )
+    }
+
+    @Test fun namesWifiBands() {
+        assertEquals("2.4 GHz", LowLatency.band(2437))
+        assertEquals("5 GHz", LowLatency.band(5180))
+        assertEquals("6 GHz", LowLatency.band(5955))
+    }
+
+    @Test fun medianIgnoresOneSlowAttemptAndEmptyLists() {
+        assertEquals(20L, LowLatency.median(listOf(900, 18, 20, 21, 19)))
+        assertEquals(null, LowLatency.median(emptyList()))
+    }
+}

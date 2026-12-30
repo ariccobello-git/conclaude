@@ -11,8 +11,8 @@
     <string name="menu_title">Menu</string>
     <string name="menu_resume">Continua a giocare</string>
     <string name="menu_reload">Ricarica la pagina</string>
-    <string name="menu_mode_tv">Modalità: TV</string>
-    <string name="menu_mode_desktop">Modalità: computer</string>
+    <string name="menu_mode_tv">Modalità: fluida</string>
+    <string name="menu_mode_desktop">Modalità: nitida, più pesante</string>
     <string name="menu_hub">Torna all’hub</string>
     <string name="session_time">In gioco da %1$s</string>
     <string name="free_hour_warning">Mancano 5 minuti alla fine della sessione gratuita: salva la partita.</string>
@@ -21,4 +21,5 @@
     <string name="hint_menu">Premi Indietro sul telecomando per il menu</string>
     <string name="webview_ok">Motore web %1$s</string>
     <string name="webview_old">Motore web %1$s vecchio: aggiorna “Android System WebView” dal Play Store per giocare più fluido</string>
+    <string name="response_time">Risposta del servizio: %1$s ms</string>
 </resources>

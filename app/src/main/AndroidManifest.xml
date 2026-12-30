@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The only permission: the cloud services stream over the internet. No microphone, camera or storage. -->
+    <!-- Streaming. No microphone, camera, position or storage. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Low-latency Wi-Fi while a game is on screen, and the Wi-Fi band shown in the menu. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -10,6 +13,9 @@
     <uses-feature
         android:name="android.software.leanback"
         android:required="true" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.gamepad"
         android:required="false" />

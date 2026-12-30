@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,27 +47,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.tv.material3.Text
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private const val PREFS = "conclaude"
 
-private fun desktopMode(context: Context, id: String) =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("desktop_$id", true)
+private fun desktopMode(context: Context, service: CloudService) =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("sharp_${service.id}", service.desktopByDefault)
 
 private fun setDesktopMode(context: Context, id: String, on: Boolean) =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("desktop_$id", on).apply()
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("sharp_$id", on).apply()
 
 /**
  * The service's official web player, full screen inside ConClaude. Back opens ConClaude's own menu
- * (resume, reload, TV/computer mode, back to the hub) over the game.
+ * (resume, reload, smooth/sharp mode, back to the hub) over the game.
  */
 @Composable
 fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var desktop by remember { mutableStateOf(desktopMode(context, service.id)) }
+    var desktop by remember { mutableStateOf(desktopMode(context, service)) }
     val startedAt = remember { android.os.SystemClock.elapsedRealtime() }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -86,9 +95,22 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
         )
     }
 
+    val activity = context as ComponentActivity
+    val lowLatency = remember { LowLatency(activity) }
     DisposableEffect(Unit) {
         webView.loadUrl(service.startUrl)
+        // Leaving with the Home button stops the page and frees the Wi-Fi; coming back resumes both.
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> { webView.onResume(); lowLatency.start(webView) }
+                Lifecycle.Event.ON_STOP -> { webView.onPause(); lowLatency.stop() }
+                else -> Unit
+            }
+        }
+        activity.lifecycle.addObserver(observer)
         onDispose {
+            activity.lifecycle.removeObserver(observer)
+            lowLatency.stop()
             CookieManager.getInstance().flush()
             webView.stopLoading()
             webView.destroy()
@@ -134,6 +156,7 @@ fun PlayScreen(service: CloudService, onLeave: () -> Unit) {
                 service = service,
                 elapsed = Services.formatElapsed((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000),
                 desktop = desktop,
+                lowLatency = lowLatency,
                 onResume = { menuOpen = false; webView.requestFocus() },
                 onReload = { menuOpen = false; webView.reload(); webView.requestFocus() },
                 onToggleMode = {
@@ -155,6 +178,7 @@ private fun GameMenu(
     service: CloudService,
     elapsed: String,
     desktop: Boolean,
+    lowLatency: LowLatency,
     onResume: () -> Unit,
     onReload: () -> Unit,
     onToggleMode: () -> Unit,
@@ -169,7 +193,8 @@ private fun GameMenu(
         ) {
             Text(service.name, color = Palette.Cloud, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(stringResource(R.string.session_time, elapsed), color = Palette.Mist, fontSize = 16.sp)
-            Spacer(Modifier.height(12.dp))
+            ConnectionInfo(service, lowLatency)
+            Spacer(Modifier.height(4.dp))
             PillButton(stringResource(R.string.menu_resume), Modifier.focusRequester(first), primary = true, onClick = onResume)
             PillButton(stringResource(R.string.menu_reload), onClick = onReload)
             PillButton(stringResource(if (desktop) R.string.menu_mode_desktop else R.string.menu_mode_tv), onClick = onToggleMode)
@@ -178,9 +203,36 @@ private fun GameMenu(
     }
 }
 
+/** The figures that explain a delay: Wi-Fi band, response time and web engine. Measured only here. */
+@Composable
+private fun ConnectionInfo(service: CloudService, lowLatency: LowLatency) {
+    val context = LocalContext.current
+    val wifi = remember { lowLatency.wifiSummary() }
+    val engine = remember { WebEngine.status(context).version }
+    val response by produceState<Long?>(null) {
+        value = withContext(Dispatchers.IO) { Uri.parse(service.startUrl).host?.let(LowLatency::responseTime) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        wifi?.let { Text(it, color = Palette.Mist, fontSize = 14.sp) }
+        Text(
+            stringResource(R.string.response_time, response?.toString() ?: "…"),
+            color = Palette.Mist, fontSize = 14.sp,
+        )
+        Text(stringResource(R.string.webview_ok, engine), color = Palette.Mist, fontSize = 14.sp)
+    }
+}
+
 private fun applyUserAgent(webView: WebView, desktop: Boolean) {
     val base = WebSettings.getDefaultUserAgent(webView.context)
-    webView.settings.userAgentString = if (desktop) Services.desktopUserAgent(base) else base
+    webView.settings.userAgentString = if (desktop) Services.desktopUserAgent(base) else Services.lightUserAgent(base)
+    // The browser details sent beside the user agent must tell the same story.
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+        val metadata = UserAgentMetadata.Builder(WebSettingsCompat.getUserAgentMetadata(webView.settings))
+            .setMobile(!desktop)
+            .setPlatform(if (desktop) "Linux" else "Android")
+            .build()
+        WebSettingsCompat.setUserAgentMetadata(webView.settings, metadata)
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")

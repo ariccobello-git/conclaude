@@ -2,7 +2,7 @@
 
 Hub di cloud gaming per Android TV (Xiaomi TV Stick): apre i player web ufficiali di GeForce NOW,
 Xbox Cloud Gaming, Boosteroid e Amazon Luna a tutto schermo dentro l'app, con un menu comune
-(Indietro sul telecomando) per tempo di sessione, ricarica, modalità TV/computer e ritorno all'hub.
+(Indietro sul telecomando) per tempo di sessione, ricarica, modalità fluida/nitida e ritorno all'hub.
 
 Built by Red-74.
 

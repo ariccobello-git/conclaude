@@ -12,6 +12,11 @@ data class CloudService(
     val note: String,
     /** Free sessions end after this many minutes (0 = no limit to warn about). */
     val freeSessionMinutes: Int,
+    /**
+     * Services pick page and stream by the browser: a computer gets the heavy 1080p one, a phone or TV the
+     * light 720p one. Light is the default wherever the service accepts it.
+     */
+    val desktopByDefault: Boolean,
     /** Top-level pages the in-app player may open: the service itself and its official sign-in pages. */
     val allowedHosts: List<String>,
 )
@@ -26,6 +31,7 @@ object Services {
             startUrl = "https://play.geforcenow.com/",
             note = "Gratis: sessioni da 1 ora con pubblicità",
             freeSessionMinutes = 60,
+            desktopByDefault = true,
             allowedHosts = listOf("geforcenow.com", "nvidia.com", "nvgs.nvidia.cn") + socialLogin + microsoftLogin,
         ),
         CloudService(
@@ -33,6 +39,7 @@ object Services {
             startUrl = "https://www.xbox.com/play",
             note = "Game Pass Ultimate e giochi free-to-play",
             freeSessionMinutes = 0,
+            desktopByDefault = false,
             allowedHosts = listOf("xbox.com") + microsoftLogin,
         ),
         CloudService(
@@ -40,6 +47,7 @@ object Services {
             startUrl = "https://cloud.boosteroid.com/",
             note = "Con abbonamento",
             freeSessionMinutes = 0,
+            desktopByDefault = true,
             allowedHosts = listOf("boosteroid.com") + socialLogin,
         ),
         CloudService(
@@ -47,6 +55,7 @@ object Services {
             startUrl = "https://luna.amazon.it/",
             note = "Incluso con Prime",
             freeSessionMinutes = 0,
+            desktopByDefault = true,
             allowedHosts = listOf("luna.amazon.it", "luna.amazon.com", "amazon.it", "amazon.com", "amazon.eu", "media-amazon.com"),
         ),
     )
@@ -72,6 +81,10 @@ object Services {
         val chrome = Regex("Chrome/([0-9.]+)").find(webViewUserAgent)?.groupValues?.get(1) ?: "131.0.0.0"
         return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome Safari/537.36"
     }
+
+    /** The TV's own Chrome user agent without the marks of an embedded page: services send it the light stream. */
+    fun lightUserAgent(webViewUserAgent: String): String =
+        webViewUserAgent.replace("; wv)", ")").replace(Regex("Version/[0-9.]+ "), "")
 
     /** "mm:ss" or "h:mm:ss" for the session clock. */
     fun formatElapsed(seconds: Long): String {
