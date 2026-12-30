@@ -39,4 +39,6 @@
     <string name="install_go">Installa</string>
     <string name="install_ok">Ho capito</string>
     <string name="install_browser">Usa il browser (lento)</string>
+    <string name="install_opening">Apro il Play Store…</string>
+    <string name="install_by_hand">Il Play Store non si è aperto da qui. Dalla schermata Home della TV apri Play Store, cerca “%1$s” e installa l’app. Poi torna in ConClaude: la scheda diventa “Pronto”.</string>
 </resources>

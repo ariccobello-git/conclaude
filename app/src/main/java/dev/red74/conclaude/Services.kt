@@ -31,7 +31,7 @@ object Services {
             note = "Gratis: sessioni da 1 ora con pubblicità",
             freeSessionMinutes = 60,
             allowedHosts = listOf("geforcenow.com", "nvidia.com", "nvgs.nvidia.cn") + socialLogin + microsoftLogin,
-            player = NativePlayer("com.nvidia.", "geforce now", "market://details?id=com.nvidia.geforcenow"),
+            player = NativePlayer("com.nvidia.", "geforce now", "market://details?id=com.nvidia.geforcenow", searchName = "GeForce NOW"),
         ),
         CloudService(
             id = "xbox", name = "Xbox Cloud Gaming", mono = "XC", color = 0xFF9BE27A,
@@ -50,7 +50,7 @@ object Services {
             note = "Con abbonamento",
             freeSessionMinutes = 0,
             allowedHosts = listOf("boosteroid.com") + socialLogin,
-            player = NativePlayer("com.boosteroid", "boosteroid", "market://details?id=com.boosteroidtv.streaming"),
+            player = NativePlayer("com.boosteroid", "boosteroid", "market://details?id=com.boosteroidtv.streaming", searchName = "Boosteroid"),
         ),
         CloudService(
             id = "luna", name = "Amazon Luna", mono = "AL", color = 0xFFC9A3FF,
@@ -58,7 +58,7 @@ object Services {
             note = "Incluso con Prime",
             freeSessionMinutes = 0,
             allowedHosts = listOf("luna.amazon.it", "luna.amazon.com", "amazon.it", "amazon.com", "amazon.eu", "media-amazon.com"),
-            player = NativePlayer("com.amazon.", "luna", "market://search?q=Amazon%20Luna&c=apps"),
+            player = NativePlayer("com.amazon.", "luna", "market://search?q=Amazon%20Luna&c=apps", searchName = "Amazon Luna"),
         ),
     )
 

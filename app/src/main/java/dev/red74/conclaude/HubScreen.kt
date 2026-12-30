@@ -39,11 +39,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import kotlinx.coroutines.delay
 
 @Composable
 fun HubScreen(
@@ -66,6 +69,20 @@ fun HubScreen(
         onPauseOrDispose {}
     }
     var toInstall by remember { mutableStateOf<CloudService?>(null) }
+    // Opening the store: one way after another while the hub is still what the TV shows, then plain instructions.
+    var opening by remember { mutableStateOf<CloudService?>(null) }
+    var byHand by remember { mutableStateOf<CloudService?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(opening) {
+        val service = opening ?: return@LaunchedEffect
+        for (intent in service.player.storeIntents()) {
+            if (runCatching { context.startActivity(intent) }.isFailure) continue
+            delay(2500)
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) { opening = null; return@LaunchedEffect }
+        }
+        opening = null
+        byHand = service
+    }
     var askSignOut by remember { mutableStateOf(false) }
 
     // Sized for the 960 x 540 dp of an Android TV screen: HubLayoutTest checks that everything fits.
@@ -97,7 +114,8 @@ fun HubScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.sign_out_all)) { askSignOut = true }
                 Spacer(Modifier.width(24.dp))
-                OldEngineWarning(Modifier.weight(1f))
+                if (opening != null) Text(stringResource(R.string.install_opening), Modifier.weight(1f), color = Palette.Bolt, fontSize = 14.sp)
+                else OldEngineWarning(Modifier.weight(1f))
                 Text(BuildConfig.BUILD_LABEL, color = Palette.Fog, fontSize = 12.sp)
             }
         }
@@ -117,8 +135,17 @@ fun HubScreen(
                 ?: stringResource(R.string.install_store),
             keep = stringResource(if (s.player.storeUri != null) R.string.install_go else R.string.install_ok),
             confirm = stringResource(R.string.install_browser),
-            onAnswer = { browser -> toInstall = null; if (browser) onOpenInBrowser(s) else s.player.openStore(context) },
+            onAnswer = { browser -> toInstall = null; if (browser) onOpenInBrowser(s) else if (s.player.storeUri != null) opening = s },
             onBack = { toInstall = null },
+        )
+    }
+    byHand?.let { s ->
+        ConfirmDialog(
+            title = stringResource(R.string.install_title, s.name),
+            detail = stringResource(R.string.install_by_hand, s.player.searchName),
+            keep = stringResource(R.string.install_ok),
+            confirm = null,
+            onAnswer = { byHand = null },
         )
     }
     if (askSignOut) {
@@ -203,7 +230,7 @@ fun PillButton(label: String, modifier: Modifier = Modifier, primary: Boolean = 
 
 /** A question in its own window: the remote stays inside it, and Back means "keep things as they are". */
 @Composable
-private fun ConfirmDialog(title: String, keep: String, confirm: String, detail: String? = null, onBack: (() -> Unit)? = null, onAnswer: (Boolean) -> Unit) {
+private fun ConfirmDialog(title: String, keep: String, confirm: String?, detail: String? = null, onBack: (() -> Unit)? = null, onAnswer: (Boolean) -> Unit) {
     Dialog(onDismissRequest = { onBack?.invoke() ?: onAnswer(false) }) {
         val safe = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { safe.requestFocus() } }
@@ -219,7 +246,7 @@ private fun ConfirmDialog(title: String, keep: String, confirm: String, detail: 
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PillButton(keep, Modifier.focusRequester(safe)) { onAnswer(false) }
-                PillButton(confirm) { onAnswer(true) }
+                confirm?.let { PillButton(it) { onAnswer(true) } }
             }
         }
     }

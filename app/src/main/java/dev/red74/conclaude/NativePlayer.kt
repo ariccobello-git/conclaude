@@ -15,6 +15,7 @@ data class NativePlayer(
     val storeUri: String?,
     /** For ConClaude's own Xbox player, which is not in the store: the address to type in Downloader. */
     val downloadAddress: String? = null,
+    val searchName: String = nameContains,
 ) {
     fun matches(packageName: String, label: String) =
         packageName.startsWith(packagePrefix) && label.contains(nameContains, ignoreCase = true)
@@ -31,7 +32,20 @@ data class NativePlayer(
         return null
     }
 
-    fun openStore(context: Context): Boolean = storeUri != null && runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.isSuccess
+    /**
+     * The ways to reach its store page, best first. A TV may accept the first one and still show nothing, so the
+     * hub tries the next when it finds itself still on screen (see HubScreen).
+     */
+    fun storeIntents(): List<Intent> {
+        val uri = storeUri ?: return emptyList()
+        val id = Uri.parse(uri).takeIf { it.host == "details" }?.getQueryParameter("id")
+        val view = { address: String -> Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return listOfNotNull(
+            view(uri).setPackage(PLAY_STORE),
+            id?.let { view("https://play.google.com/store/apps/details?id=$it").setPackage(PLAY_STORE) },
+            Intent("android.search.action.GLOBAL_SEARCH").putExtra("query", searchName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    private companion object { const val PLAY_STORE = "com.android.vending" }
 }
