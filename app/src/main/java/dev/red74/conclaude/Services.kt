@@ -41,7 +41,7 @@ object Services {
             allowedHosts = listOf("xbox.com") + microsoftLogin,
             player = NativePlayer(
                 "dev.red74.conclaude.xbox", "xbox", storeUri = null,
-                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test1/xbox.apk",
+                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test2/xbox.apk",
             ),
         ),
         CloudService(

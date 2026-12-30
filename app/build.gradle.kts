@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = appCode
-        versionName = "0.2.1"
+        versionName = "0.2.2"
         buildConfigField("String", "BUILD_LABEL", "\"$appVersion\"")
     }
 
