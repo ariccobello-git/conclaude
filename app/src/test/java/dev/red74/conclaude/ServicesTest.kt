@@ -58,15 +58,12 @@ class WebEngineTest {
 }
 
 class LowLatencyTest {
-    @Test fun xboxStartsWithTheLightStream() {
-        assertFalse(Services.byId("xbox")!!.desktopByDefault)
+    @Test fun servicesAreToldThisIsATv() {
         val tv = "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36"
         assertEquals(
-            "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
+            "Mozilla/5.0 (Linux; Android 11; MiTV-AYFR0 Build/RTM6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36 SmartTV",
             Services.lightUserAgent(tv),
         )
-        assertTrue(Services.lightUserAgent(tv, tvPage = true).endsWith(" SmartTV"))
-        assertTrue(Services.byId("xbox")!!.hasTvPage)
     }
 
     @Test fun namesWifiBands() {

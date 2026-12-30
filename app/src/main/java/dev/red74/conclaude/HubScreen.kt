@@ -46,12 +46,13 @@ import androidx.tv.material3.Text
 
 @Composable
 fun HubScreen(
+    lastUsed: String?,
     onOpen: (CloudService) -> Unit,
     onSignOutAll: () -> Unit,
     askExit: Boolean,
     onExitAnswer: (Boolean) -> Unit,
 ) {
-    var focusedColor by remember { mutableStateOf(Color(Services.all.first().color)) }
+    var focusedColor by remember { mutableStateOf(Color((lastUsed?.let(Services::byId) ?: Services.all.first()).color)) }
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
@@ -68,11 +69,11 @@ fun HubScreen(
             Text(stringResource(R.string.hub_subtitle), color = Palette.Mist, fontSize = 16.sp)
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Services.all.forEachIndexed { i, s ->
+                Services.all.forEach { s ->
                     ServiceCard(
                         service = s,
                         modifier = Modifier.weight(1f)
-                            .then(if (i == 0) Modifier.focusRequester(firstCard) else Modifier)
+                            .then(if (s.id == (lastUsed ?: Services.all.first().id)) Modifier.focusRequester(firstCard) else Modifier)
                             .onFocusChanged { if (it.isFocused) focusedColor = Color(s.color) },
                         onClick = { onOpen(s) },
                     )
