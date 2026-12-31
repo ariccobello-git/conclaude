@@ -51,7 +51,7 @@
     <string name="install_browser">Usa il browser (lento)</string>
     <string name="install_anyway">Gioca con quella che ho</string>
     <string name="install_downloading">Scarico… %1$d%%</string>
-    <string name="install_confirming">Quando la TV lo chiede, scegli Installa.</string>
+    <string name="install_confirming">Preparo l’installazione: può volerci un minuto. Quando la TV lo chiede, spostati a sinistra su Installa.</string>
     <string name="install_error_network">Il download si è interrotto. Controlla la rete e riprova.</string>
     <string name="install_error_space">Non c’è abbastanza spazio sulla chiavetta. Disinstalla un’app che non usi e riprova.</string>
     <string name="install_error_untrusted">Il file scaricato non ha la firma del produttore, quindi non lo installo. Prova dal Play Store.</string>

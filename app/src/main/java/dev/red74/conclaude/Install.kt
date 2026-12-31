@@ -101,9 +101,10 @@ fun InstallDialog(
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val lead = Modifier.focusRequester(first)
-                if (!asking) {
+                // Nothing to press while the TV prepares its question: a hurried A would cancel everything. Back still closes.
+                if (step is Step.Downloading) {
                     PillButton(stringResource(R.string.install_cancel), lead, onClick = onClose)
-                } else {
+                } else if (asking) {
                     PillButton(stringResource(if (step is Step.Failed) R.string.install_retry else R.string.install_go), lead) { run = true }
                     player.storeIntent()?.let { store ->
                         PillButton(stringResource(R.string.install_store)) {

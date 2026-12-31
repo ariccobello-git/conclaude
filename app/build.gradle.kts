@@ -18,12 +18,12 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = appCode
-        versionName = "0.3.1"
+        versionName = "1.0.0"
         buildConfigField("String", "BUILD_LABEL", "\"$appVersion\"")
     }
 
-    // Test builds only: this key is public (it is in the repository) and signs nothing but test APKs.
-    // Before the final release the app moves to its own private key, as Prism Player did.
+    // This key is public (it is in the repository): install the app only from this project's releases.
+    // It stays the same so that every new version installs over the previous one.
     signingConfigs {
         getByName("debug") {
             storeFile = file("conclaude-test.p12")
@@ -36,7 +36,7 @@ android {
 
     buildTypes {
         // The published test APK is the debug build, made non-debuggable so nobody with a cable can read
-        // the app's private files (sessions, PIN hashes).
+        // the app's private files (sessions).
         debug {
             isDebuggable = false
             isMinifyEnabled = true
