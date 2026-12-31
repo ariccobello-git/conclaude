@@ -1,25 +1,29 @@
 package dev.red74.conclaude
 
-import androidx.compose.foundation.Canvas
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,54 +31,88 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
 
-/** What the hub is asking about: a missing player, one to update, or a store that did not open. */
-data class InstallAsk(val service: CloudService, val update: Boolean = false, val storeFailed: Boolean = false)
+private sealed interface Step {
+    data object Ask : Step
+    data class Downloading(val percent: Int) : Step
+    data object Confirming : Step
+    data class Failed(val message: Int) : Step
+}
 
+private fun messageFor(error: InstallError) = when (error) {
+    InstallError.Network -> R.string.install_error_network
+    InstallError.Space -> R.string.install_error_space
+    InstallError.Untrusted -> R.string.install_error_untrusted
+    InstallError.Refused -> R.string.install_error_refused
+    InstallError.Failed -> R.string.install_error_failed
+}
+
+/** Downloads and installs a service's player, or offers the Play Store and the browser. */
 @Composable
-fun InstallDialog(ask: InstallAsk, onStore: () -> Unit, onBrowser: () -> Unit, onPlay: () -> Unit, onClose: () -> Unit) {
-    val player = ask.service.player
+fun InstallDialog(
+    service: CloudService,
+    update: Boolean,
+    onInstalled: () -> Unit,
+    onBrowser: () -> Unit,
+    onPlayAnyway: () -> Unit,
+    onClose: () -> Unit,
+    install: suspend (Context, Download, (Int) -> Unit) -> Unit = { c, d, p -> AppInstaller(c).install(d, p) },
+) {
+    val context = LocalContext.current
+    val player = service.player
+    var step by remember { mutableStateOf<Step>(Step.Ask) }
+    var run by remember { mutableStateOf(false) }
+    LaunchedEffect(run) {
+        val source = player.download
+        if (!run || source == null) return@LaunchedEffect
+        step = Step.Downloading(0)
+        try {
+            install(context.applicationContext, source) { percent ->
+                step = if (percent < 100) Step.Downloading(percent) else Step.Confirming
+            }
+            onInstalled()
+        } catch (e: InstallException) {
+            step = Step.Failed(messageFor(e.error))
+            run = false
+        }
+    }
+    val asking = step is Step.Ask || step is Step.Failed
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
-        LaunchedEffect(ask) { first.requestVisibly() }
-        Row(
-            Modifier.width(760.dp).background(Palette.Slate, RoundedCornerShape(20.dp)).padding(36.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            player.storePage?.let {
-                QrCode(it, Modifier.background(Palette.Cloud, RoundedCornerShape(12.dp)).padding(14.dp).size(168.dp))
-                Spacer(Modifier.width(36.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (ask.update) stringResource(R.string.tile_update) else stringResource(R.string.install_title, ask.service.name),
-                    color = Palette.Cloud, fontFamily = DisplayFont, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(12.dp))
-                if (player.downloadAddress != null) {
-                    Paragraph(stringResource(R.string.install_downloader))
-                    Text(player.downloadAddress, color = Palette.Bolt, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-                    if (ask.update) { Spacer(Modifier.height(8.dp)); Paragraph(stringResource(R.string.install_update)) }
-                } else {
-                    Paragraph(
-                        if (ask.storeFailed) stringResource(R.string.install_failed, player.searchName)
-                        else stringResource(R.string.install_here),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Paragraph(stringResource(R.string.install_phone))
-                }
-                Spacer(Modifier.height(22.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val lead = Modifier.focusRequester(first)
-                    when {
-                        ask.update -> PillButton(stringResource(R.string.install_anyway), lead, onClick = onPlay)
-                        player.storePage != null && !ask.storeFailed -> PillButton(stringResource(R.string.install_store), lead, onClick = onStore)
-                        else -> PillButton(stringResource(R.string.install_close), lead, onClick = onClose)
+        LaunchedEffect(asking) { first.requestVisibly() }
+        Column(Modifier.width(680.dp).background(Palette.Slate, RoundedCornerShape(20.dp)).padding(36.dp)) {
+            Text(
+                stringResource(if (update) R.string.install_title_update else R.string.install_title, service.name),
+                color = Palette.Cloud, fontFamily = DisplayFont, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(12.dp))
+            when (val now = step) {
+                Step.Ask -> Paragraph(stringResource(if (update) R.string.install_update else R.string.install_explain))
+                is Step.Failed -> Paragraph(stringResource(now.message))
+                is Step.Downloading -> {
+                    Paragraph(stringResource(R.string.install_downloading, now.percent))
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(Palette.Dusk, CircleShape)) {
+                        Box(Modifier.fillMaxWidth(now.percent / 100f).fillMaxHeight().background(Palette.Bolt, CircleShape))
                     }
-                    if (!ask.update) PillButton(stringResource(R.string.install_browser), onClick = onBrowser)
+                }
+                Step.Confirming -> Paragraph(stringResource(R.string.install_confirming))
+            }
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val lead = Modifier.focusRequester(first)
+                if (!asking) {
+                    PillButton(stringResource(R.string.install_cancel), lead, onClick = onClose)
+                } else {
+                    PillButton(stringResource(if (step is Step.Failed) R.string.install_retry else R.string.install_go), lead) { run = true }
+                    player.storeIntent()?.let { store ->
+                        PillButton(stringResource(R.string.install_store)) {
+                            if (runCatching { context.startActivity(store) }.isSuccess) onClose()
+                            else step = Step.Failed(R.string.install_error_store)
+                        }
+                    }
+                    if (update) PillButton(stringResource(R.string.install_anyway), onClick = onPlayAnyway)
+                    else PillButton(stringResource(R.string.install_browser), onClick = onBrowser)
                 }
             }
         }
@@ -82,16 +120,4 @@ fun InstallDialog(ask: InstallAsk, onStore: () -> Unit, onBrowser: () -> Unit, o
 }
 
 @Composable
-private fun Paragraph(text: String) = Text(text, color = Palette.Mist, fontSize = 16.sp, lineHeight = 22.sp)
-
-@Composable
-private fun QrCode(text: String, modifier: Modifier) {
-    val code = remember(text) { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0)) }
-    Canvas(modifier) {
-        val cell = size.width / code.width
-        for (y in 0 until code.height) for (x in 0 until code.width) {
-            // Slightly larger than a cell, so no thin lines show between them.
-            if (code[x, y]) drawRect(Palette.Night, Offset(x * cell, y * cell), Size(cell + 0.6f, cell + 0.6f))
-        }
-    }
-}
+private fun Paragraph(text: String) = Text(text, color = Palette.Mist, fontSize = 17.sp, lineHeight = 24.sp)

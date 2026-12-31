@@ -72,7 +72,7 @@ class HubLayoutTest {
     @Test fun gamepadAloneDrivesHubAndMenu() {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         press(KeyEvent.KEYCODE_BUTTON_A) // Xbox, the second card: its player is missing here
-        button(R.string.install_close).assertIsFocused()
+        button(R.string.install_go).assertIsFocused()
         button(R.string.install_browser).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         press(KeyEvent.KEYCODE_BACK, InputDevice.SOURCE_KEYBOARD, heldMs = 700) // held: the menu
@@ -93,18 +93,29 @@ class HubLayoutTest {
         button(R.string.exit_no).assertIsDisplayed()
     }
 
-    @Test fun missingStorePlayerOffersStoreAndPhone() {
+    @Test fun missingPlayerIsInstalledFromHere() {
         press(KeyEvent.KEYCODE_BUTTON_A) // GeForce NOW, the first tile
-        button(R.string.install_store).assertIsFocused().assertHeightIsAtLeast(44.dp)
-        rule.onNodeWithText(rule.activity.getString(R.string.install_phone)).assertIsDisplayed()
+        button(R.string.install_go).assertIsFocused().assertHeightIsAtLeast(44.dp)
+        listOf(R.string.install_store, R.string.install_browser).forEach { button(it).assertIsDisplayed() }
         rule.runOnIdle { save("install", ShadowDialog.getLatestDialog().window!!.decorView) }
     }
 
-    @Test fun onlyServicesWithAPlayerAreInstallable() {
-        assertEquals("https://play.google.com/store/apps/details?id=com.nvidia.geforcenow", Services.byId("gfn")!!.player.storePage)
-        assertEquals(3, Services.byId("boosteroid")!!.player.storeIntents().size)
-        assertTrue(Services.byId("luna")!!.player.browserOnly)
-        assertFalse(Services.byId("xbox")!!.player.browserOnly)
+    @Test fun storeButtonOpensOnlyThePlayStore() {
+        for (id in listOf("gfn", "boosteroid")) {
+            val intent = Services.byId(id)!!.player.storeIntent()!!
+            assertEquals("com.android.vending", intent.`package`)
+            assertEquals("market", intent.data!!.scheme)
+        }
+        assertEquals(null, Services.byId("xbox")!!.player.storeIntent())
+        assertEquals(null, Services.byId("luna")!!.player.download)
+    }
+
+    @Test fun installsOnlyThePartsForThisProcessor() {
+        val names = listOf("icon.png", "manifest.json", "config.it.apk", "config.armeabi_v7a.apk", "config.arm64_v8a.apk", "a.b.apk", "x/evil.apk")
+        assertEquals(listOf("a.b.apk", "config.it.apk", "config.armeabi_v7a.apk"), AppInstaller.choose(names, "a.b", listOf("armeabi-v7a", "armeabi")))
+        assertEquals(listOf("a.b.apk", "config.it.apk", "config.arm64_v8a.apk"), AppInstaller.choose(names, "a.b", listOf("arm64-v8a", "armeabi-v7a")))
+        assertEquals(InstallError.Failed, runCatching { AppInstaller.choose(names, "a.b", listOf("x86")) }.exceptionOrNull().let { (it as InstallException).error })
+        assertEquals(InstallError.Untrusted, runCatching { AppInstaller.choose(names, "other", listOf("x86")) }.exceptionOrNull().let { (it as InstallException).error })
     }
 
     @Test fun findsOnlyTheRealPlayers() {

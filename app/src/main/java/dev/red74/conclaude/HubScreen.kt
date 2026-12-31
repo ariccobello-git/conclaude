@@ -50,9 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -86,31 +84,21 @@ fun HubScreen(
     val context = LocalContext.current
     // Looked up again each time the hub comes back on screen, for instance after installing one.
     var status by remember { mutableStateOf(emptyMap<String, Status>()) }
-    LifecycleResumeEffect(Unit) {
+    val refresh = {
         status = Services.all.associate { s ->
             s.id to when {
                 s.player.isOutdated(context) -> Status.Update
                 s.player.launchIntent(context) != null -> Status.Ready
-                s.player.browserOnly -> Status.Browser
+                s.player.download == null -> Status.Browser
                 else -> Status.Missing
             }
         }
+    }
+    LifecycleResumeEffect(Unit) {
+        refresh()
         onPauseOrDispose {}
     }
-    var install by remember { mutableStateOf<InstallAsk?>(null) }
-    // Opening the store: one way after another while the hub is still what the TV shows, then the phone.
-    var opening by remember { mutableStateOf<CloudService?>(null) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(opening) {
-        val service = opening ?: return@LaunchedEffect
-        for (intent in service.player.storeIntents()) {
-            if (runCatching { context.startActivity(intent) }.isFailure) continue
-            delay(2500)
-            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) { opening = null; return@LaunchedEffect }
-        }
-        opening = null
-        install = InstallAsk(service, storeFailed = true)
-    }
+    var install by remember { mutableStateOf<CloudService?>(null) }
     var askSignOut by remember { mutableStateOf(false) }
     val play = { s: CloudService -> s.player.launchIntent(context)?.let { onPlay(s); context.startActivity(it) } }
 
@@ -138,7 +126,6 @@ fun HubScreen(
                 val now = status[shown.id]
                 Text(
                     when {
-                        opening != null -> stringResource(R.string.install_opening)
                         now == Status.Ready -> stringResource(R.string.status_ready)
                         now == Status.Update -> stringResource(R.string.status_update)
                         now == Status.Missing -> stringResource(R.string.status_missing)
@@ -161,9 +148,8 @@ fun HubScreen(
                         onClick = {
                             when (status[s.id]) {
                                 Status.Ready -> play(s)
-                                Status.Update -> install = InstallAsk(s, update = true)
                                 Status.Browser -> onOpenInBrowser(s)
-                                else -> install = InstallAsk(s)
+                                else -> install = s
                             }
                         },
                     )
@@ -188,12 +174,13 @@ fun HubScreen(
             onAnswer = onExitAnswer,
         )
     }
-    install?.let { ask ->
+    install?.let { s ->
         InstallDialog(
-            ask,
-            onStore = { install = null; opening = ask.service },
-            onBrowser = { install = null; onOpenInBrowser(ask.service) },
-            onPlay = { install = null; play(ask.service) },
+            service = s,
+            update = status[s.id] == Status.Update,
+            onInstalled = { install = null; refresh() },
+            onBrowser = { install = null; onOpenInBrowser(s) },
+            onPlayAnyway = { install = null; play(s) },
             onClose = { install = null },
         )
     }

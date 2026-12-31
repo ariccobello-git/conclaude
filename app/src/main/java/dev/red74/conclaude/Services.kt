@@ -20,6 +20,18 @@ data class CloudService(
 }
 
 object Services {
+    // SHA-256 of the certificates the makers sign their Play Store apps with (and ConClaude its own player).
+    private const val NVIDIA = "1473f8f59ab9385e5d607ea51c8f122e2c44251bf5a2f5232c456405fcf9481d"
+    private const val BOOSTEROID = "7359fc3bdb61ac4ca836bb83fd1f2151327d6d511bf80c37a160cd1cf9a2f302"
+    private const val CONCLAUDE = "18b080ae7e720da4353a131798a84bd484000cf4f9df5a33f849056b3cb13fe0"
+
+    /**
+     * NVIDIA and Boosteroid publish these apps only in the Play Store. This is a public copy of the same files, at the
+     * version that has the parts for 32-bit devices with Android 11; the signature proves it was not altered.
+     */
+    private fun mirror(packageName: String, versionCode: Int, signer: String) =
+        Download("https://d.apkpure.com/b/XAPK/$packageName?versionCode=$versionCode", packageName, signer)
+
     private val microsoftLogin = listOf("live.com", "microsoft.com", "microsoftonline.com", "xboxlive.com", "msauth.net", "msftauth.net")
     private val socialLogin = listOf("accounts.google.com", "appleid.apple.com", "discord.com")
 
@@ -30,7 +42,7 @@ object Services {
             note = "I giochi che hai già su Steam, Epic e altri negozi. Gratis in sessioni da un’ora con pubblicità.",
             freeSessionMinutes = 60,
             allowedHosts = listOf("geforcenow.com", "nvidia.com", "nvgs.nvidia.cn") + socialLogin + microsoftLogin,
-            player = NativePlayer("com.nvidia.", "geforce now", "market://details?id=com.nvidia.geforcenow", searchName = "GeForce NOW"),
+            player = NativePlayer("com.nvidia.", "geforce now", mirror("com.nvidia.geforcenow", 563849493, NVIDIA), inPlayStore = true),
         ),
         CloudService(
             id = "xbox", name = "Xbox Cloud Gaming", color = 0xFF9BE27A,
@@ -39,8 +51,8 @@ object Services {
             freeSessionMinutes = 0,
             allowedHosts = listOf("xbox.com") + microsoftLogin,
             player = NativePlayer(
-                "dev.red74.conclaude.xbox", "xbox", storeUri = null,
-                downloadAddress = "github.com/ariccobello-git/conclaude/releases/download/xbox-test3/xbox.apk",
+                "dev.red74.conclaude.xbox", "xbox",
+                Download("https://github.com/ariccobello-git/conclaude/releases/download/xbox-test3/xbox.apk", "dev.red74.conclaude.xbox", CONCLAUDE),
                 currentVersion = 5,
             ),
         ),
@@ -50,7 +62,7 @@ object Services {
             note = "I giochi che hai già su Steam ed Epic. Serve un abbonamento.",
             freeSessionMinutes = 0,
             allowedHosts = listOf("boosteroid.com") + socialLogin,
-            player = NativePlayer("com.boosteroid", "boosteroid", "market://details?id=com.boosteroidtv.streaming", searchName = "Boosteroid"),
+            player = NativePlayer("com.boosteroid", "boosteroid", mirror("com.boosteroidtv.streaming", 20411, BOOSTEROID), inPlayStore = true),
         ),
         CloudService(
             id = "luna", name = "Amazon Luna", color = 0xFFC9A3FF,
@@ -58,7 +70,7 @@ object Services {
             note = "Una scelta di giochi inclusa con Amazon Prime.",
             freeSessionMinutes = 0,
             allowedHosts = listOf("luna.amazon.it", "luna.amazon.com", "amazon.it", "amazon.com", "amazon.eu", "media-amazon.com"),
-            player = NativePlayer("com.amazon.", "luna", storeUri = null),
+            player = NativePlayer("com.amazon.", "luna"),
         ),
     )
 
