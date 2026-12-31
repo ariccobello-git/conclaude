@@ -60,32 +60,35 @@ class AppInstaller(private val context: Context) {
         var fruitless = 0
         while (true) {
             val before = file.length()
+            var host = ""
             val problem = try {
-                if (receive(url, file, onProgress)) return
+                if (receive(url, file, { host = it }, onProgress)) return
                 "incomplete"
             } catch (e: IOException) {
                 e.message?.takeIf { it.startsWith("HTTP ") } ?: e.javaClass.simpleName
             }
             fruitless = if (file.length() > before) 0 else fruitless + 1
-            if (fruitless >= ATTEMPTS) throw InstallException(InstallError.Network, problem)
+            if (fruitless >= ATTEMPTS) throw InstallException(InstallError.Network, "$problem $host")
             delay(pauseMs)
         }
     }
 
     /** One connection: true when the file is complete. */
-    private suspend fun receive(url: String, file: File, onProgress: (Int) -> Unit): Boolean {
+    private suspend fun receive(url: String, file: File, onHost: (String) -> Unit, onProgress: (Int) -> Unit): Boolean {
         val connection = URL(url).openConnection() as HttpURLConnection
+        onHost(connection.url.host)
         try {
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 30_000
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 20_000
             // Without it Android asks for a compressed copy and hides the real size.
             connection.setRequestProperty("Accept-Encoding", "identity")
             if (file.length() > 0) connection.setRequestProperty("Range", "bytes=${file.length()}-")
             val code = connection.responseCode
+            onHost(connection.url.host)
             val resumed = code == HttpURLConnection.HTTP_PARTIAL
             if (!resumed && code != HttpURLConnection.HTTP_OK) {
                 if (code >= 500) throw IOException("HTTP $code")
-                throw InstallException(InstallError.Network, code.toString())
+                throw InstallException(InstallError.Network, "HTTP $code ${connection.url.host}")
             }
             var done = if (resumed) file.length() else 0L
             val total = connection.contentLengthLong.let { if (it > 0) it + done else 0L }
@@ -190,7 +193,7 @@ class AppInstaller(private val context: Context) {
     }
 
     companion object {
-        private const val ATTEMPTS = 5
+        private const val ATTEMPTS = 3
         private val abis = setOf("arm64_v8a", "armeabi_v7a", "armeabi", "x86", "x86_64")
 
         /**

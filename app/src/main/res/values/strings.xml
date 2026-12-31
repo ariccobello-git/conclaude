@@ -44,6 +44,8 @@
     <string name="install_title_update">Aggiorna %1$s</string>
     <string name="install_explain">ConClaude scarica l’app originale e la TV ti chiede di confermare. Solo la prima volta la TV chiede anche un permesso: attivalo per ConClaude e torna indietro.</string>
     <string name="install_explain_store">Dal Play Store premi Installa e poi torna qui. Se lì non c’è, ConClaude può scaricarla da una copia pubblica, controllando la firma del produttore.</string>
+    <string name="install_explain_store_off">Il Play Store è spento su questa TV. Apri le impostazioni, scegli Attiva e torna qui.</string>
+    <string name="install_store_on">Attiva il Play Store</string>
     <string name="install_code">Codice: %1$s</string>
     <string name="install_update">C’è una versione nuova del lettore. L’accesso resta salvato.</string>
     <string name="install_go">Scarica da qui</string>
@@ -59,5 +61,5 @@
     <string name="install_error_untrusted">Il file scaricato non ha la firma del produttore, quindi non lo installo. Prova dal Play Store.</string>
     <string name="install_error_refused">Installazione annullata. Se la TV ha chiesto il permesso, attivalo per ConClaude e riprova.</string>
     <string name="install_error_failed">La TV non ha accettato l’app. Prova dal Play Store.</string>
-    <string name="install_error_store">Il Play Store non si apre su questa TV.</string>
+    <string name="install_error_store">Il Play Store non si apre su questa TV. Prova Scarica da qui.</string>
 </resources>

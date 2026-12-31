@@ -93,7 +93,28 @@ class HubLayoutTest {
         button(R.string.exit_no).assertIsDisplayed()
     }
 
+    private fun playStore(enabled: Boolean) {
+        val info = android.content.pm.PackageInfo().apply {
+            packageName = PlayStore.PACKAGE
+            applicationInfo = android.content.pm.ApplicationInfo().also { it.packageName = PlayStore.PACKAGE; it.enabled = enabled }
+        }
+        org.robolectric.Shadows.shadowOf(rule.activity.packageManager).installPackage(info)
+    }
+
+    @Test fun withoutPlayStoreTheHubDownloadsAndWhenOffOffersToTurnItOn() {
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        button(R.string.install_go).assertIsFocused()
+        button(R.string.install_store).assertDoesNotExist()
+        rule.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
+        rule.waitForIdle()
+        playStore(enabled = false)
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        button(R.string.install_store_on).assertIsFocused()
+        rule.runOnIdle { save("store-off", ShadowDialog.getLatestDialog().window!!.decorView) }
+    }
+
     @Test fun missingPlayerIsInstalledFromHere() {
+        playStore(enabled = true)
         press(KeyEvent.KEYCODE_BUTTON_A) // GeForce NOW, the first tile
         button(R.string.install_store).assertIsFocused().assertHeightIsAtLeast(44.dp)
         listOf(R.string.install_go, R.string.install_browser).forEach { button(it).assertIsDisplayed() }
@@ -154,9 +175,9 @@ class HubLayoutTest {
     }
 
     @Test fun refusedDownloadSaysWhy() {
-        assertEquals("403", (download({ "403 No\r\nContent-Length: 0" to ByteArray(0) }).second as InstallException).detail)
+        assertEquals("HTTP 403 127.0.0.1", (download({ "403 No\r\nContent-Length: 0" to ByteArray(0) }).second as InstallException).detail)
         val busy = { _: Int -> "503 Busy\r\nContent-Length: 0" to ByteArray(0) }
-        assertEquals("HTTP 503", (download(busy, busy, busy, busy, busy).second as InstallException).detail)
+        assertEquals("HTTP 503 127.0.0.1", (download(busy, busy, busy).second as InstallException).detail)
     }
 
     @Test fun findsOnlyTheRealPlayers() {

@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.Text
+import kotlinx.coroutines.delay
 
 private sealed interface Step {
     data object Ask : Step
@@ -60,6 +62,13 @@ fun InstallDialog(
 ) {
     val context = LocalContext.current
     val player = service.player
+    // Looked up again on coming back from the TV settings.
+    var storeState by remember { mutableStateOf(PlayStore.state(context)) }
+    LifecycleResumeEffect(Unit) {
+        storeState = PlayStore.state(context)
+        onPauseOrDispose {}
+    }
+    val store = player.storeIntent()?.takeIf { storeState != PlayStore.State.Missing }
     var step by remember { mutableStateOf<Step>(Step.Ask) }
     var run by remember { mutableStateOf(false) }
     LaunchedEffect(run) {
@@ -79,7 +88,12 @@ fun InstallDialog(
     val asking = step is Step.Ask || step is Step.Failed
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
-        LaunchedEffect(asking) { first.requestVisibly() }
+        LaunchedEffect(asking) {
+            first.requestVisibly()
+            // Once more: replacing the buttons takes the focus away a moment later on a slow TV.
+            delay(250)
+            runCatching { first.requestFocus() }
+        }
         Column(Modifier.width(680.dp).background(Palette.Slate, RoundedCornerShape(20.dp)).padding(36.dp)) {
             Text(
                 stringResource(if (update) R.string.install_title_update else R.string.install_title, service.name),
@@ -87,7 +101,7 @@ fun InstallDialog(
             )
             Spacer(Modifier.height(12.dp))
             when (val now = step) {
-                Step.Ask -> Paragraph(stringResource(if (update) R.string.install_update else if (player.inPlayStore) R.string.install_explain_store else R.string.install_explain))
+                Step.Ask -> Paragraph(stringResource(if (update) R.string.install_update else if (store == null) R.string.install_explain else if (storeState == PlayStore.State.Off) R.string.install_explain_store_off else R.string.install_explain_store))
                 is Step.Failed -> {
                     Paragraph(stringResource(now.message))
                     if (now.detail.isNotEmpty()) Text(stringResource(R.string.install_code, now.detail), color = Palette.Fog, fontSize = 13.sp)
@@ -109,11 +123,13 @@ fun InstallDialog(
                     PillButton(stringResource(R.string.install_cancel), lead, onClick = onClose)
                 } else if (asking) {
                     // The Play Store first where the app is there: it is the maker's own copy and updates itself.
-                    val store = player.storeIntent()
                     store?.let {
-                        PillButton(stringResource(R.string.install_store), lead) {
-                            if (runCatching { context.startActivity(it) }.isSuccess) onClose()
-                            else step = Step.Failed(R.string.install_error_store)
+                        PillButton(stringResource(if (storeState == PlayStore.State.Off) R.string.install_store_on else R.string.install_store), lead) {
+                            val opened = runCatching {
+                                if (storeState == PlayStore.State.Off) PlayStore.openSettings(context) else PlayStore.open(context, it)
+                            }
+                            opened.exceptionOrNull()?.let { e -> step = Step.Failed(R.string.install_error_store, e.javaClass.simpleName) }
+                                ?: if (storeState == PlayStore.State.Ready) onClose() else Unit
                         }
                     }
                     PillButton(
