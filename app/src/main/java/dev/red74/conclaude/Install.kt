@@ -36,7 +36,7 @@ private sealed interface Step {
     data object Ask : Step
     data class Downloading(val percent: Int) : Step
     data object Confirming : Step
-    data class Failed(val message: Int) : Step
+    data class Failed(val message: Int, val detail: String = "") : Step
 }
 
 private fun messageFor(error: InstallError) = when (error) {
@@ -72,7 +72,7 @@ fun InstallDialog(
             }
             onInstalled()
         } catch (e: InstallException) {
-            step = Step.Failed(messageFor(e.error))
+            step = Step.Failed(messageFor(e.error), e.detail)
             run = false
         }
     }
@@ -87,8 +87,11 @@ fun InstallDialog(
             )
             Spacer(Modifier.height(12.dp))
             when (val now = step) {
-                Step.Ask -> Paragraph(stringResource(if (update) R.string.install_update else R.string.install_explain))
-                is Step.Failed -> Paragraph(stringResource(now.message))
+                Step.Ask -> Paragraph(stringResource(if (update) R.string.install_update else if (player.inPlayStore) R.string.install_explain_store else R.string.install_explain))
+                is Step.Failed -> {
+                    Paragraph(stringResource(now.message))
+                    if (now.detail.isNotEmpty()) Text(stringResource(R.string.install_code, now.detail), color = Palette.Fog, fontSize = 13.sp)
+                }
                 is Step.Downloading -> {
                     Paragraph(stringResource(R.string.install_downloading, now.percent))
                     Spacer(Modifier.height(14.dp))
@@ -105,13 +108,18 @@ fun InstallDialog(
                 if (step is Step.Downloading) {
                     PillButton(stringResource(R.string.install_cancel), lead, onClick = onClose)
                 } else if (asking) {
-                    PillButton(stringResource(if (step is Step.Failed) R.string.install_retry else R.string.install_go), lead) { run = true }
-                    player.storeIntent()?.let { store ->
-                        PillButton(stringResource(R.string.install_store)) {
-                            if (runCatching { context.startActivity(store) }.isSuccess) onClose()
+                    // The Play Store first where the app is there: it is the maker's own copy and updates itself.
+                    val store = player.storeIntent()
+                    store?.let {
+                        PillButton(stringResource(R.string.install_store), lead) {
+                            if (runCatching { context.startActivity(it) }.isSuccess) onClose()
                             else step = Step.Failed(R.string.install_error_store)
                         }
                     }
+                    PillButton(
+                        stringResource(if (step is Step.Failed) R.string.install_retry else R.string.install_go),
+                        if (store == null) lead else Modifier,
+                    ) { run = true }
                     if (update) PillButton(stringResource(R.string.install_anyway), onClick = onPlayAnyway)
                     else PillButton(stringResource(R.string.install_browser), onClick = onBrowser)
                 }

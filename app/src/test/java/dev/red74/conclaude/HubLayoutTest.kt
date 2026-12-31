@@ -95,8 +95,8 @@ class HubLayoutTest {
 
     @Test fun missingPlayerIsInstalledFromHere() {
         press(KeyEvent.KEYCODE_BUTTON_A) // GeForce NOW, the first tile
-        button(R.string.install_go).assertIsFocused().assertHeightIsAtLeast(44.dp)
-        listOf(R.string.install_store, R.string.install_browser).forEach { button(it).assertIsDisplayed() }
+        button(R.string.install_store).assertIsFocused().assertHeightIsAtLeast(44.dp)
+        listOf(R.string.install_go, R.string.install_browser).forEach { button(it).assertIsDisplayed() }
         rule.runOnIdle { save("install", ShadowDialog.getLatestDialog().window!!.decorView) }
     }
 
@@ -116,6 +116,47 @@ class HubLayoutTest {
         assertEquals(listOf("a.b.apk", "config.it.apk", "config.arm64_v8a.apk"), AppInstaller.choose(names, "a.b", listOf("arm64-v8a", "armeabi-v7a")))
         assertEquals(InstallError.Failed, runCatching { AppInstaller.choose(names, "a.b", listOf("x86")) }.exceptionOrNull().let { (it as InstallException).error })
         assertEquals(InstallError.Untrusted, runCatching { AppInstaller.choose(names, "other", listOf("x86")) }.exceptionOrNull().let { (it as InstallException).error })
+    }
+
+    /** Answers each connection with the next piece of behaviour, then closes it. */
+    private fun download(vararg answers: (range: Int) -> Pair<String, ByteArray>): Pair<File, Throwable?> {
+        val server = java.net.ServerSocket(0)
+        val thread = kotlin.concurrent.thread {
+            runCatching {
+                answers.forEach { answer ->
+                    server.accept().use { s ->
+                        val head = generateSequence(s.getInputStream().bufferedReader()::readLine).takeWhile { it.isNotEmpty() }.toList()
+                        val from = head.firstOrNull { it.startsWith("Range:") }?.substringAfter("bytes=")?.substringBefore("-")?.toInt() ?: 0
+                        val (top, body) = answer(from)
+                        s.getOutputStream().apply { write("HTTP/1.1 $top\r\nConnection: close\r\n\r\n".toByteArray()); write(body); flush() }
+                    }
+                }
+            }
+        }
+        val file = File.createTempFile("download", null)
+        val failure = runCatching {
+            kotlinx.coroutines.runBlocking { AppInstaller(rule.activity).download("http://127.0.0.1:${server.localPort}/", file, 1) {} }
+        }.exceptionOrNull()
+        server.close()
+        thread.join()
+        return file to failure
+    }
+
+    @Test fun downloadPicksUpAfterTheConnectionDrops() {
+        val data = ByteArray(300_000) { (it % 251).toByte() }
+        val (file, failure) = download(
+            { "200 OK\r\nContent-Length: ${data.size}" to data.copyOf(120_000) },
+            { "503 Busy\r\nContent-Length: 0" to ByteArray(0) },
+            { from -> "206 Partial\r\nContent-Length: ${data.size - from}\r\nContent-Range: bytes $from-${data.size - 1}/${data.size}" to data.copyOfRange(from, data.size) },
+        )
+        assertEquals(null, failure)
+        assertTrue(data.contentEquals(file.readBytes()))
+    }
+
+    @Test fun refusedDownloadSaysWhy() {
+        assertEquals("403", (download({ "403 No\r\nContent-Length: 0" to ByteArray(0) }).second as InstallException).detail)
+        val busy = { _: Int -> "503 Busy\r\nContent-Length: 0" to ByteArray(0) }
+        assertEquals("HTTP 503", (download(busy, busy, busy, busy, busy).second as InstallException).detail)
     }
 
     @Test fun findsOnlyTheRealPlayers() {

@@ -13,9 +13,11 @@ import androidx.core.content.IntentCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -28,7 +30,8 @@ data class Download(val url: String, val packageName: String, val signer: String
 
 enum class InstallError { Network, Space, Untrusted, Refused, Failed }
 
-class InstallException(val error: InstallError, cause: Throwable? = null) : Exception(error.name, cause)
+/** [detail] is a short technical reason, shown so that a photo of the screen is enough to understand a failure. */
+class InstallException(val error: InstallError, val detail: String = "") : Exception("${error.name} $detail")
 
 /**
  * Downloads a player and hands it to Android's installer, which always asks the person to confirm.
@@ -42,7 +45,7 @@ class AppInstaller(private val context: Context) {
         folder.mkdirs()
         try {
             val file = File(folder, "download")
-            download(source.url, file, onProgress)
+            download(source.url, file, onProgress = onProgress)
             val parts = unpack(file, source.packageName)
             if (signerOf(parts.first(), source.packageName) != source.signer) throw InstallException(InstallError.Untrusted)
             commit(source.packageName, parts)
@@ -51,20 +54,46 @@ class AppInstaller(private val context: Context) {
         }
     }
 
-    private suspend fun download(url: String, file: File, onProgress: (Int) -> Unit) {
+    /** Picks up from where it stopped when the connection drops; gives up at once when the site refuses. */
+    internal suspend fun download(url: String, file: File, pauseMs: Long = 3_000, onProgress: (Int) -> Unit) {
+        file.delete()
+        var fruitless = 0
+        while (true) {
+            val before = file.length()
+            val problem = try {
+                if (receive(url, file, onProgress)) return
+                "incomplete"
+            } catch (e: IOException) {
+                e.message?.takeIf { it.startsWith("HTTP ") } ?: e.javaClass.simpleName
+            }
+            fruitless = if (file.length() > before) 0 else fruitless + 1
+            if (fruitless >= ATTEMPTS) throw InstallException(InstallError.Network, problem)
+            delay(pauseMs)
+        }
+    }
+
+    /** One connection: true when the file is complete. */
+    private suspend fun receive(url: String, file: File, onProgress: (Int) -> Unit): Boolean {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 20_000
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw InstallException(InstallError.Network)
-            val total = connection.contentLengthLong
-            // The download, its unpacked parts and the installer's own copy.
-            if (total > 0 && folder.usableSpace < total * 3) throw InstallException(InstallError.Space)
-            var done = 0L
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 30_000
+            // Without it Android asks for a compressed copy and hides the real size.
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            if (file.length() > 0) connection.setRequestProperty("Range", "bytes=${file.length()}-")
+            val code = connection.responseCode
+            val resumed = code == HttpURLConnection.HTTP_PARTIAL
+            if (!resumed && code != HttpURLConnection.HTTP_OK) {
+                if (code >= 500) throw IOException("HTTP $code")
+                throw InstallException(InstallError.Network, code.toString())
+            }
+            var done = if (resumed) file.length() else 0L
+            val total = connection.contentLengthLong.let { if (it > 0) it + done else 0L }
+            // The rest of the download, its unpacked parts and the installer's own copy.
+            if (total > 0 && context.cacheDir.usableSpace < total * 3 - done) throw InstallException(InstallError.Space)
             var shown = -1
             connection.inputStream.use { input ->
-                file.outputStream().use { output ->
+                FileOutputStream(file, resumed).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         coroutineContext.ensureActive()
@@ -77,9 +106,7 @@ class AppInstaller(private val context: Context) {
                     }
                 }
             }
-            if (total > 0 && done != total) throw InstallException(InstallError.Network)
-        } catch (e: IOException) {
-            throw InstallException(InstallError.Network, e)
+            return total <= 0L || done == total
         } finally {
             connection.disconnect()
         }
@@ -97,7 +124,7 @@ class AppInstaller(private val context: Context) {
                 }
         }
     } catch (e: IOException) {
-        throw InstallException(InstallError.Network, e)
+        throw InstallException(InstallError.Network, "zip")
     }
 
     @Suppress("DEPRECATION", "PackageManagerGetSignatures")
@@ -145,24 +172,25 @@ class AppInstaller(private val context: Context) {
                 )
                 session.commit(reply.intentSender)
             }
-            when (result.await()) {
+            when (val status = result.await()) {
                 PackageInstaller.STATUS_SUCCESS -> Unit
                 PackageInstaller.STATUS_FAILURE_ABORTED -> throw InstallException(InstallError.Refused)
                 PackageInstaller.STATUS_FAILURE_STORAGE -> throw InstallException(InstallError.Space)
-                else -> throw InstallException(InstallError.Failed)
+                else -> throw InstallException(InstallError.Failed, status.toString())
             }
         } catch (e: CancellationException) {
             runCatching { installer.abandonSession(id) }
             throw e
         } catch (e: IOException) {
             runCatching { installer.abandonSession(id) }
-            throw InstallException(InstallError.Failed, e)
+            throw InstallException(InstallError.Failed, e.javaClass.simpleName)
         } finally {
             context.unregisterReceiver(receiver)
         }
     }
 
     companion object {
+        private const val ATTEMPTS = 5
         private val abis = setOf("arm64_v8a", "armeabi_v7a", "armeabi", "x86", "x86_64")
 
         /**
